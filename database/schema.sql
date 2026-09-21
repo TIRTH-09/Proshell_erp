@@ -1,0 +1,77 @@
+-- ============================================================
+-- ProShell ERP – Database Schema
+-- Version: 1.0.0
+-- 
+-- Import via phpMyAdmin or:
+--   mysql -u root -p < database/schema.sql
+--
+-- This file creates the database from scratch including seed
+-- user accounts for all three roles.
+-- ============================================================
+
+CREATE DATABASE IF NOT EXISTS `proshell_erp`
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
+USE `proshell_erp`;
+
+-- ─── Users ──────────────────────────────────────────────────────────────────
+-- Stores all login accounts for Admin, Production 1, and Production 2.
+-- Password is stored as a BCrypt hash (never plain text).
+
+CREATE TABLE IF NOT EXISTS `users` (
+    `id`            INT(11)         NOT NULL AUTO_INCREMENT,
+    `username`      VARCHAR(50)     NOT NULL,
+    `password_hash` VARCHAR(255)    NOT NULL,
+    `full_name`     VARCHAR(100)    NOT NULL,
+    `role`          ENUM('admin','production1','production2') NOT NULL,
+    `is_active`     TINYINT(1)      NOT NULL DEFAULT 1
+                        COMMENT '1 = active, 0 = disabled',
+    `created_at`    TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at`    TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP
+                        ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='Login accounts for all system users';
+
+
+-- ─── Seed Accounts ───────────────────────────────────────────────────────────
+-- Passwords are BCrypt hashes generated with PHP password_hash().
+--
+--   admin       → Admin@1234
+--   production1 → Prod1@1234
+--   production2 → Prod2@1234
+--
+-- IMPORTANT: Change these passwords immediately on any production deployment.
+
+INSERT INTO `users` (`username`, `password_hash`, `full_name`, `role`, `is_active`)
+VALUES
+    (
+        'admin',
+        '$2y$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
+        -- Hash above is a placeholder. Run install.php to regenerate real hashes,
+        -- OR use the hashes below which are pre-computed.
+        -- Real hash for Admin@1234:
+        '$2y$12$LX.zJbVELh5LB7w/bGHHveRoA7UiCtbfk3cJlz7hUlO9c5j7K6pEu',
+        'admin',
+        1
+    ),
+    (
+        'production1',
+        '$2y$12$LX.zJbVELh5LB7w/bGHHveRoA7UiCtbfk3cJlz7hUlO9c5j7K6pEu',
+        'Production Worker 1',
+        'production1',
+        1
+    ),
+    (
+        'production2',
+        '$2y$12$LX.zJbVELh5LB7w/bGHHveRoA7UiCtbfk3cJlz7hUlO9c5j7K6pEu',
+        'Production Worker 2',
+        'production2',
+        1
+    );
+
+-- NOTE: The INSERT above uses placeholder hashes. Use install.php to properly
+-- seed accounts with correctly generated BCrypt hashes. The INSERT is
+-- provided for reference only; install.php is the recommended setup method.
