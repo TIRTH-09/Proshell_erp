@@ -10,7 +10,7 @@ require_once __DIR__ . '/../../../includes/db.php';
 require_once __DIR__ . '/../../../includes/functions.php';
 
 requireLogin();
-requireRole(ROLE_ADMIN);
+requireRole([ROLE_ADMIN, ...WORKER_ROLES]);
 
 $pageTitle   = 'Add Paper Roll';
 $currentPage = 'rolls';

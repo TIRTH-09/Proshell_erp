@@ -118,22 +118,26 @@ $roleLabel = getRoleLabel($role);
           <div class="card-body">
             <?php
             $actions = [
-                ['bi-qr-code-scan', 'Scan QR Code',        'Scan a paper roll QR sticker to start recording production.',  '#f0f4f8', '#94a3b8'],
-                ['bi-plus-circle',  'Record Production',   'Manually enter production details for a roll.',                '#f0f4f8', '#94a3b8'],
-                ['bi-clock-history','View My Log',         'Review your recent production activity log.',                  '#f0f4f8', '#94a3b8'],
+                ['bi-journal-text', 'Paper Roll Registry', 'Register and manage paper rolls.', '#eff6ff', '#3b82f6', BASE_URL . '/views/admin/rolls/index.php', true],
+                ['bi-qr-code',      'QR Label Generator',  'Generate and print QR labels for paper rolls.', '#faf5ff', '#a855f7', BASE_URL . '/views/admin/qr/index.php', true],
+                ['bi-qr-code-scan', 'Scan QR Code',        'Scan a paper roll QR sticker to start recording production.',  '#f0f4f8', '#94a3b8', '#', false],
+                ['bi-plus-circle',  'Record Production',   'Manually enter production details for a roll.',                '#f0f4f8', '#94a3b8', '#', false],
+                ['bi-clock-history','View My Log',         'Review your recent production activity log.',                  '#f0f4f8', '#94a3b8', '#', false],
             ];
-            foreach ($actions as [$icon, $title, $desc, $bg, $iconColor]):
+            foreach ($actions as [$icon, $title, $desc, $bg, $iconColor, $link, $active]):
             ?>
-            <div style="display:flex;align-items:center;gap:14px;padding:14px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px;opacity:0.6;cursor:not-allowed;background:<?= $bg ?>;">
-              <div style="width:40px;height:40px;border-radius:8px;background:#e2e8f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <a href="<?= e($link) ?>" style="display:flex;align-items:center;gap:14px;padding:14px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px;text-decoration:none;<?= $active ? 'background:#fff;' : 'opacity:0.6;cursor:not-allowed;background:'.$bg.';' ?>">
+              <div style="width:40px;height:40px;border-radius:8px;background:<?= $active ? $bg : '#e2e8f0' ?>;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                 <i class="bi <?= $icon ?>" style="font-size:18px;color:<?= $iconColor ?>;"></i>
               </div>
               <div style="flex:1;">
                 <div style="font-size:0.875rem;font-weight:600;color:#475569;"><?= $title ?></div>
                 <div style="font-size:0.75rem;color:#94a3b8;margin-top:1px;"><?= $desc ?></div>
               </div>
-              <span class="badge badge-gray" style="font-size:10px;">Soon</span>
-            </div>
+              <?php if (!$active): ?>
+                <span class="badge badge-gray" style="font-size:10px;">Soon</span>
+              <?php endif; ?>
+            </a>
             <?php endforeach; ?>
           </div>
         </div>

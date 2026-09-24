@@ -204,7 +204,7 @@ $initial  = strtoupper(substr($fullName, 0, 1));
             <?php
             $modules = [
                 ['bi-upc-scan',        'Paper Roll Registry',   'Register rolls with Roll Number, GSM, Deckle Size, BF, Weight, Color.',          true, 'rolls/index.php'],
-                ['bi-qr-code',         'QR Label Generator',    'Auto-generate and reprint QR stickers tied to a permanent Roll Number.',          false, '#'],
+                ['bi-qr-code',         'QR Label Generator',    'Auto-generate and reprint QR stickers tied to a permanent Roll Number.',          true, 'qr/index.php'],
                 ['bi-clipboard2-data', 'Production Tracking',   'Workers scan QR to record process, time, machine, and production type.',          false, '#'],
                 ['bi-printer',         'QR Reprint',            'Reprint a damaged QR sticker using the existing Roll Number – no new roll.',       false, '#'],
                 ['bi-people',          'User Management',       'Admin can add, disable, or change passwords for worker accounts.',                 false, '#'],
