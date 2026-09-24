@@ -7,6 +7,7 @@
 
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../includes/auth.php';
+require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/functions.php';
 
 // Guard: must be logged in AND must be Admin
@@ -84,8 +85,13 @@ $initial  = strtoupper(substr($fullName, 0, 1));
           </div>
           <div class="stat-info">
             <div class="stat-label">Paper Rolls</div>
-            <div class="stat-value">—</div>
-            <div class="stat-note">Module coming soon</div>
+            <div class="stat-value">
+              <?php
+                $rollCount = getDB()->query("SELECT COUNT(*) FROM paper_rolls")->fetchColumn();
+                echo e($rollCount);
+              ?>
+            </div>
+            <div class="stat-note">Registered Rolls</div>
           </div>
         </div>
 
@@ -197,26 +203,28 @@ $initial  = strtoupper(substr($fullName, 0, 1));
           <div class="module-grid">
             <?php
             $modules = [
-                ['bi-upc-scan',        'Paper Roll Registry',   'Register rolls with Roll Number, GSM, Deckle Size, BF, Weight, Color.',          false],
-                ['bi-qr-code',         'QR Label Generator',    'Auto-generate and reprint QR stickers tied to a permanent Roll Number.',          false],
-                ['bi-clipboard2-data', 'Production Tracking',   'Workers scan QR to record process, time, machine, and production type.',          false],
-                ['bi-printer',         'QR Reprint',            'Reprint a damaged QR sticker using the existing Roll Number – no new roll.',       false],
-                ['bi-people',          'User Management',       'Admin can add, disable, or change passwords for worker accounts.',                 false],
-                ['bi-bar-chart-line',  'Production Reports',    'Admin views production history per roll, process, worker, and date.',              false],
-                ['bi-box-seam',        'Box Type Config',       'Configure Universal Box and Custom Box production types.',                         false],
-                ['bi-cpu',             'Machine Registry',      'Register and manage machines used in the production floor.',                       false],
-                ['bi-gear',            'Settings',              'App configuration, session timeouts, and system preferences.',                     false],
+                ['bi-upc-scan',        'Paper Roll Registry',   'Register rolls with Roll Number, GSM, Deckle Size, BF, Weight, Color.',          true, 'rolls/index.php'],
+                ['bi-qr-code',         'QR Label Generator',    'Auto-generate and reprint QR stickers tied to a permanent Roll Number.',          false, '#'],
+                ['bi-clipboard2-data', 'Production Tracking',   'Workers scan QR to record process, time, machine, and production type.',          false, '#'],
+                ['bi-printer',         'QR Reprint',            'Reprint a damaged QR sticker using the existing Roll Number – no new roll.',       false, '#'],
+                ['bi-people',          'User Management',       'Admin can add, disable, or change passwords for worker accounts.',                 false, '#'],
+                ['bi-bar-chart-line',  'Production Reports',    'Admin views production history per roll, process, worker, and date.',              false, '#'],
+                ['bi-box-seam',        'Box Type Config',       'Configure Universal Box and Custom Box production types.',                         false, '#'],
+                ['bi-cpu',             'Machine Registry',      'Register and manage machines used in the production floor.',                       false, '#'],
+                ['bi-gear',            'Settings',              'App configuration, session timeouts, and system preferences.',                     false, '#'],
             ];
-            foreach ($modules as [$icon, $name, $desc, $active]):
+            foreach ($modules as [$icon, $name, $desc, $active, $link]):
             ?>
-            <div class="module-card disabled">
-              <div class="module-icon disabled-icon"><i class="bi <?= $icon ?>"></i></div>
+            <a href="<?= $active ? $link : '#' ?>" class="module-card <?= $active ? '' : 'disabled' ?>" style="text-decoration:none; color:inherit;">
+              <div class="module-icon <?= $active ? 'module-icon-active' : 'disabled-icon' ?>"><i class="bi <?= $icon ?>"></i></div>
               <div>
                 <div class="module-name"><?= $name ?></div>
                 <div class="module-desc"><?= $desc ?></div>
               </div>
-              <span class="badge badge-gray" style="margin-top:4px;">Coming Soon</span>
-            </div>
+              <?php if (!$active): ?>
+                <span class="badge badge-gray" style="margin-top:4px;">Coming Soon</span>
+              <?php endif; ?>
+            </a>
             <?php endforeach; ?>
           </div>
         </div>

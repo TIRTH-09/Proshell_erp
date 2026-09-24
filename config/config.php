@@ -19,8 +19,11 @@ define('APP_NAME',    'ProShell ERP');
 define('APP_VERSION', '1.0.0');
 define('APP_ROOT',    dirname(__DIR__)); // Absolute path to project root
 
-// Base URL — adjust if your XAMPP folder name differs
-define('BASE_URL',    'http://localhost/proshell erp');
+// Base URL — auto-detected so the app works on both:
+//   • http://localhost/proshell erp          (on this PC)
+//   • http://10.215.38.204/proshell erp      (phone / tablet on same WiFi)
+$_detected_host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+define('BASE_URL', 'http://' . $_detected_host . '/proshell erp');
 
 // ─── Session ─────────────────────────────────────────────────────────────────
 define('SESSION_NAME',    'proshell_session');
