@@ -101,8 +101,13 @@ $initial  = strtoupper(substr($fullName, 0, 1));
           </div>
           <div class="stat-info">
             <div class="stat-label">Production Records</div>
-            <div class="stat-value">—</div>
-            <div class="stat-note">Module coming soon</div>
+            <div class="stat-value">
+              <?php
+                $prodCount = getDB()->query("SELECT COUNT(*) FROM production_records")->fetchColumn();
+                echo e($prodCount);
+              ?>
+            </div>
+            <div class="stat-note">Total recorded events</div>
           </div>
         </div>
 
@@ -112,83 +117,78 @@ $initial  = strtoupper(substr($fullName, 0, 1));
           </div>
           <div class="stat-info">
             <div class="stat-label">QR Labels</div>
-            <div class="stat-value">—</div>
-            <div class="stat-note">Module coming soon</div>
+            <div class="stat-value"><?= e($rollCount) ?></div>
+            <div class="stat-note">Generated per roll</div>
           </div>
         </div>
 
       </div><!-- /stat-cards-row -->
 
-      <!-- Two Column Row: System Info + Modules -->
-      <div class="grid-2" style="margin-bottom:24px;">
-
-        <!-- System Information Card -->
-        <div class="card fade-in-up">
-          <div class="card-header">
-            <span class="card-title">
-              <i class="bi bi-info-circle" style="margin-right:6px;color:#3b82f6;"></i>
-              System Information
-            </span>
-          </div>
-          <div class="card-body">
-            <table style="width:100%;border-collapse:collapse;">
-              <tbody>
-                <?php
-                $info = [
-                    ['Logged In As',    e($fullName)],
-                    ['Username',        e($username)],
-                    ['Role',            'Administrator'],
-                    ['App Version',     APP_VERSION],
-                    ['PHP Version',     phpversion()],
-                    ['Session Status',  'Active'],
-                    ['Login Time',      date('d M Y, H:i')],
-                ];
-                foreach ($info as [$label, $value]):
-                ?>
-                <tr style="border-bottom:1px solid #f1f5f9;">
-                  <td style="padding:10px 0;font-size:0.875rem;font-weight:600;color:#475569;width:45%;"><?= $label ?></td>
-                  <td style="padding:10px 0;font-size:0.875rem;color:#0f172a;"><?= $value ?></td>
-                </tr>
-                <?php endforeach; ?>
-              </tbody>
-            </table>
-          </div>
+      <!-- Live Production Overview -->
+      <div class="card fade-in-up" style="margin-bottom:24px;">
+        <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="card-title">
+            <i class="bi bi-activity" style="margin-right:6px;color:#22c55e;"></i>
+            Live Production (Active Rolls)
+          </span>
+          <a href="<?= BASE_URL ?>/views/admin/production/index.php" class="btn btn-secondary" style="padding:4px 12px; font-size:0.75rem;">
+            View Full Tracking <i class="bi bi-arrow-right"></i>
+          </a>
         </div>
-
-        <!-- Three Roles Overview -->
-        <div class="card fade-in-up">
-          <div class="card-header">
-            <span class="card-title">
-              <i class="bi bi-shield-check" style="margin-right:6px;color:#22c55e;"></i>
-              Access Roles
-            </span>
-          </div>
-          <div class="card-body">
+        <div class="card-body">
             <?php
-            $roles = [
-                ['Admin',          'bi-shield-fill',     'Manages the system, views all data, reprints QR labels.',          'badge-navy'],
-                ['Production 1',   'bi-person-gear',     'Records production activity by scanning rolls at each process.',   'badge-blue'],
-                ['Production 2',   'bi-person-gear',     'Records production activity by scanning rolls at each process.',   'badge-blue'],
-            ];
-            foreach ($roles as [$name, $icon, $desc, $badge]):
+            $sql = "
+                SELECT 
+                    pr.id AS roll_id,
+                    pr.roll_number,
+                    (SELECT production_type FROM production_records WHERE roll_id = pr.id ORDER BY id DESC LIMIT 1) AS production_type,
+                    (SELECT process FROM production_records WHERE roll_id = pr.id ORDER BY id DESC LIMIT 1) AS latest_process,
+                    (SELECT u.full_name FROM production_records r JOIN users u ON r.worker_id = u.id WHERE r.roll_id = pr.id ORDER BY r.id DESC LIMIT 1) AS latest_worker,
+                    (SELECT machine FROM production_records WHERE roll_id = pr.id ORDER BY id DESC LIMIT 1) AS latest_machine,
+                    (SELECT MIN(created_at) FROM production_records WHERE roll_id = pr.id) AS started_at,
+                    (SELECT MAX(created_at) FROM production_records WHERE roll_id = pr.id) AS last_activity
+                FROM paper_rolls pr
+                WHERE EXISTS (SELECT 1 FROM production_records WHERE roll_id = pr.id)
+                ORDER BY last_activity DESC
+                LIMIT 5
+            ";
+            $activeRolls = getDB()->query($sql)->fetchAll();
             ?>
-            <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:18px;">
-              <div style="width:36px;height:36px;border-radius:8px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                <i class="bi <?= $icon ?>" style="color:#475569;font-size:16px;"></i>
+            
+            <?php if (empty($activeRolls)): ?>
+              <div style="text-align:center; padding: 20px; color: #64748b;">
+                <p style="margin:0;">No active production activity at the moment.</p>
               </div>
-              <div>
-                <div style="font-size:0.875rem;font-weight:700;color:#0f172a;display:flex;align-items:center;gap:8px;margin-bottom:2px;">
-                  <?= $name ?>
-                  <span class="badge <?= $badge ?>"><?= $name ?></span>
-                </div>
-                <div style="font-size:0.8125rem;color:#64748b;line-height:1.5;"><?= $desc ?></div>
+            <?php else: ?>
+              <div style="overflow-x:auto;">
+                <table style="width:100%; border-collapse:collapse; min-width:800px;">
+                  <thead>
+                    <tr style="border-bottom: 2px solid #e2e8f0; text-align:left;">
+                      <th style="padding: 10px; font-weight:600; color:#475569; font-size:0.875rem;">Roll Number</th>
+                      <th style="padding: 10px; font-weight:600; color:#475569; font-size:0.875rem;">Type</th>
+                      <th style="padding: 10px; font-weight:600; color:#475569; font-size:0.875rem;">Latest Process</th>
+                      <th style="padding: 10px; font-weight:600; color:#475569; font-size:0.875rem;">Worker</th>
+                      <th style="padding: 10px; font-weight:600; color:#475569; font-size:0.875rem;">Machine</th>
+                      <th style="padding: 10px; font-weight:600; color:#475569; font-size:0.875rem;">Last Activity</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <?php foreach ($activeRolls as $r): ?>
+                    <tr style="border-bottom: 1px solid #f1f5f9;">
+                      <td style="padding: 10px; font-size:0.875rem; font-weight:700; color:#0f172a;"><?= e($r['roll_number']) ?></td>
+                      <td style="padding: 10px; font-size:0.875rem; color:#475569;"><?= e($r['production_type']) ?></td>
+                      <td style="padding: 10px; font-size:0.875rem; color:#1d4ed8; font-weight:600;"><?= e($r['latest_process']) ?></td>
+                      <td style="padding: 10px; font-size:0.875rem; color:#475569;"><?= e($r['latest_worker']) ?></td>
+                      <td style="padding: 10px; font-size:0.875rem; color:#475569;"><?= e($r['latest_machine'] ?? '-') ?></td>
+                      <td style="padding: 10px; font-size:0.875rem; color:#64748b;"><?= date('d M, h:i A', strtotime($r['last_activity'])) ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                  </tbody>
+                </table>
               </div>
-            </div>
-            <?php endforeach; ?>
-          </div>
+            <?php endif; ?>
         </div>
-
-      </div><!-- /grid-2 -->
+      </div>
 
       <!-- Upcoming Modules -->
       <div class="card fade-in-up">
@@ -205,7 +205,7 @@ $initial  = strtoupper(substr($fullName, 0, 1));
             $modules = [
                 ['bi-upc-scan',        'Paper Roll Registry',   'Register rolls with Roll Number, GSM, Deckle Size, BF, Weight, Color.',          true, 'rolls/index.php'],
                 ['bi-qr-code',         'QR Label Generator',    'Auto-generate and reprint QR stickers tied to a permanent Roll Number.',          true, 'qr/index.php'],
-                ['bi-clipboard2-data', 'Production Tracking',   'Workers scan QR to record process, time, machine, and production type.',          false, '#'],
+                ['bi-clipboard2-data', 'Production Tracking',   'Workers scan QR to record process, time, machine, and production type.',          true, 'production/index.php'],
                 ['bi-printer',         'QR Reprint',            'Reprint a damaged QR sticker using the existing Roll Number – no new roll.',       false, '#'],
                 ['bi-people',          'User Management',       'Admin can add, disable, or change passwords for worker accounts.',                 false, '#'],
                 ['bi-bar-chart-line',  'Production Reports',    'Admin views production history per roll, process, worker, and date.',              false, '#'],

@@ -61,8 +61,8 @@ $roleLabel = getRoleLabel($role);
       <div class="alert alert-info" style="margin-bottom:24px;">
         <span class="alert-icon"><i class="bi bi-info-circle-fill"></i></span>
         <div>
-          <strong>Production modules coming soon.</strong> &nbsp;
-          Your account is ready. QR scanning and production recording will be available in the next release.
+          <strong>Production modules are active.</strong> &nbsp;
+          You can now scan QR codes and record production events.
         </div>
       </div>
 
@@ -118,10 +118,10 @@ $roleLabel = getRoleLabel($role);
           <div class="card-body">
             <?php
             $actions = [
-                ['bi-journal-text', 'Paper Roll Registry', 'Register and manage paper rolls.', '#eff6ff', '#3b82f6', BASE_URL . '/views/admin/rolls/index.php', true],
-                ['bi-qr-code',      'QR Label Generator',  'Generate and print QR labels for paper rolls.', '#faf5ff', '#a855f7', BASE_URL . '/views/admin/qr/index.php', true],
-                ['bi-qr-code-scan', 'Scan QR Code',        'Scan a paper roll QR sticker to start recording production.',  '#f0f4f8', '#94a3b8', '#', false],
-                ['bi-plus-circle',  'Record Production',   'Manually enter production details for a roll.',                '#f0f4f8', '#94a3b8', '#', false],
+                ['bi-qr-code-scan', 'Scan QR Code',        'Scan a paper roll QR sticker to start recording production.',  '#eff6ff', '#3b82f6', BASE_URL . '/views/production/scan.php', true],
+                ['bi-plus-circle',  'Record Production',   'Manually enter production details for a roll.',                '#f0fdf4', '#22c55e', BASE_URL . '/views/production/scan.php', true],
+                ['bi-journal-text', 'Paper Roll Registry', 'Register and manage paper rolls.',                             '#f0f4f8', '#94a3b8', BASE_URL . '/views/admin/rolls/index.php', true],
+                ['bi-qr-code',      'QR Label Generator',  'Generate and print QR labels for paper rolls.',                '#f0f4f8', '#94a3b8', BASE_URL . '/views/admin/qr/index.php', true],
                 ['bi-clock-history','View My Log',         'Review your recent production activity log.',                  '#f0f4f8', '#94a3b8', '#', false],
             ];
             foreach ($actions as [$icon, $title, $desc, $bg, $iconColor, $link, $active]):

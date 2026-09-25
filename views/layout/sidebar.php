@@ -71,8 +71,9 @@ function navItem(string $href, string $icon, string $label, string $page, bool $
     <div class="nav-section-label">Production</div>
     <?php navItem(BASE_URL . '/views/admin/rolls/index.php', 'bi-journal-text', 'Paper Rolls', 'rolls'); ?>
     <?php navItem(BASE_URL . '/views/admin/qr/index.php', 'bi-qr-code', 'QR Label Generator', 'qr'); ?>
+    <?php navItem(BASE_URL . '/views/production/scan.php', 'bi-upc-scan', 'Scan QR Code', 'scan'); ?>
+    <?php navItem(BASE_URL . '/views/admin/production/index.php', 'bi-clipboard-data','Production Records', 'records'); ?>
     <?php navItem('#', 'bi-printer', 'QR Reprint', 'qr_reprint', true, 'Soon'); ?>
-    <?php navItem('#', 'bi-clipboard-data','Production Records', 'records', true, 'Soon'); ?>
 
     <div class="nav-section-label">Administration</div>
     <?php navItem('#', 'bi-people',        'Users',                'users',    true, 'Soon'); ?>
@@ -86,10 +87,9 @@ function navItem(string $href, string $icon, string $label, string $page, bool $
     <div class="nav-section-label">Production</div>
     <?php navItem(BASE_URL . '/views/admin/rolls/index.php', 'bi-journal-text', 'Paper Rolls', 'rolls'); ?>
     <?php navItem(BASE_URL . '/views/admin/qr/index.php', 'bi-qr-code', 'QR Label Generator', 'qr'); ?>
+    <?php navItem(BASE_URL . '/views/production/scan.php', 'bi-upc-scan',   'Scan QR Code',         'scan'); ?>
+    <?php navItem(BASE_URL . '/views/admin/production/index.php', 'bi-clock-history','My Activity Log', 'records'); ?>
     <?php navItem('#', 'bi-printer', 'QR Reprint', 'qr_reprint', true, 'Soon'); ?>
-    <?php navItem('#', 'bi-upc-scan',   'Scan QR Code',         'scan',     true, 'Soon'); ?>
-    <?php navItem('#', 'bi-plus-circle','Record Production',    'record',   true, 'Soon'); ?>
-    <?php navItem('#', 'bi-clock-history','My Activity Log',    'log',      true, 'Soon'); ?>
     <?php endif; ?>
 
   </nav>

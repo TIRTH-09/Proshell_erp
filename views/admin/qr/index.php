@@ -105,7 +105,6 @@ define('LABEL_COMPANY', 'ProShell');
     padding: 6px 8px;
     display: flex;
     flex-direction: column;
-    align-items: center;
     background: #fff;
     box-sizing: border-box;
     overflow: hidden;
@@ -127,38 +126,26 @@ define('LABEL_COMPANY', 'ProShell');
     border-bottom: 1.5px solid #0f172a;
     width: 100%;
     padding-bottom: 3px;
-    margin-bottom: 3px;
+    margin-bottom: 5px;
     font-family: 'Inter', sans-serif;
 }
 
-.label-roll-number {
-    font-size: 8.5pt;
-    font-weight: 700;
-    color: #1e293b;
-    font-family: monospace;
-    letter-spacing: 0.5px;
-    margin-bottom: 3px;
-    text-align: center;
-}
-
-.label-qr {
-    margin: 2px 0;
-    line-height: 0;
-}
-.label-qr canvas,
-.label-qr img {
-    width: 90px !important;
-    height: 90px !important;
-    display: block;
+.label-content {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    flex-grow: 1;
 }
 
 .label-info {
-    width: 100%;
+    flex-grow: 1;
     font-size: 7pt;
     color: #334155;
-    margin-top: 3px;
     font-family: 'Inter', sans-serif;
     line-height: 1.45;
+    padding-right: 8px;
 }
 .label-info table { width: 100%; border-collapse: collapse; }
 .label-info td { padding: 0 2px; vertical-align: top; }
@@ -166,9 +153,30 @@ define('LABEL_COMPANY', 'ProShell');
     font-weight: 600;
     color: #64748b;
     white-space: nowrap;
-    width: 44%;
+    width: 40%;
 }
 .label-info td:last-child { color: #0f172a; }
+
+.label-roll-number {
+    font-size: 8.5pt;
+    font-weight: 700;
+    color: #1e293b;
+    font-family: monospace;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+    text-align: left;
+}
+
+.label-qr {
+    line-height: 0;
+    flex-shrink: 0;
+}
+.label-qr canvas,
+.label-qr img {
+    width: 165px !important;
+    height: 165px !important;
+    display: block;
+}
 
 /* ══════════════════════════════════════════════════════════════
    PRINT STYLES — only #a4-print-root is rendered
@@ -219,7 +227,7 @@ define('LABEL_COMPANY', 'ProShell');
     .label-roll-number { font-size: 8pt; }
 
     .label-qr canvas,
-    .label-qr img { width: 78px !important; height: 78px !important; }
+    .label-qr img { width: 44mm !important; height: 44mm !important; }
 
     .label-info { font-size: 6.5pt; }
 }
@@ -295,19 +303,21 @@ define('LABEL_COMPANY', 'ProShell');
                     <?php if ($r): ?>
                       <div class="roll-label" id="label-<?= $pageIdx ?>-<?= $slot ?>">
                         <div class="label-company"><?= LABEL_COMPANY ?></div>
-                        <div class="label-roll-number"><?= e($r['roll_number']) ?></div>
-                        <div class="label-qr" id="qr-<?= $pageIdx ?>-<?= $slot ?>"></div>
-                        <div class="label-info">
-                          <table>
-                            <tr><td>GSM:</td><td><?= e($r['gsm']) ?></td></tr>
-                            <tr><td>Deckle:</td><td><?= e($r['deckle_size']) ?></td></tr>
-                            <tr><td>BF:</td><td><?= e($r['bf']) ?></td></tr>
-                            <tr><td>Weight:</td><td><?= e($r['weight']) ?> kg</td></tr>
-                            <tr><td>Color:</td><td><?= e($r['color']) ?></td></tr>
-                            <?php if (!empty($r['paper_details'])): ?>
-                            <tr><td>Details:</td><td><?= e($r['paper_details']) ?></td></tr>
-                            <?php endif; ?>
-                          </table>
+                        <div class="label-content">
+                          <div class="label-info">
+                            <div class="label-roll-number"><?= e($r['roll_number']) ?></div>
+                            <table>
+                              <tr><td>GSM:</td><td><?= e($r['gsm']) ?></td></tr>
+                              <tr><td>Deckle:</td><td><?= e($r['deckle_size']) ?></td></tr>
+                              <tr><td>BF:</td><td><?= e($r['bf']) ?></td></tr>
+                              <tr><td>Weight:</td><td><?= e($r['weight']) ?> kg</td></tr>
+                              <tr><td>Color:</td><td><?= e($r['color']) ?></td></tr>
+                              <?php if (!empty($r['paper_details'])): ?>
+                              <tr><td>Details:</td><td><?= e($r['paper_details']) ?></td></tr>
+                              <?php endif; ?>
+                            </table>
+                          </div>
+                          <div class="label-qr" id="qr-<?= $pageIdx ?>-<?= $slot ?>"></div>
                         </div>
                       </div>
                     <?php else: ?>
@@ -338,8 +348,8 @@ define('LABEL_COMPANY', 'ProShell');
             if (!el) return;
             new QRCode(el, {
               text:         rollNum,
-              width:        90,
-              height:       90,
+              width:        165,
+              height:       165,
               colorDark:    '#000000',
               colorLight:   '#ffffff',
               correctLevel: QRCode.CorrectLevel.H
