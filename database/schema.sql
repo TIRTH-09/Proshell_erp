@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS `users` (
 CREATE TABLE IF NOT EXISTS `paper_rolls` (
     `id`            INT(11)         NOT NULL AUTO_INCREMENT,
     `roll_number`   VARCHAR(20)     NOT NULL,
-    `paper_details` VARCHAR(255)    NOT NULL,
+    `paper_details` VARCHAR(255)    NULL,
     `deckle_size`   VARCHAR(50)     NOT NULL,
     `gsm`           DECIMAL(10,2)   NOT NULL,
     `bf`            DECIMAL(10,2)   NOT NULL,

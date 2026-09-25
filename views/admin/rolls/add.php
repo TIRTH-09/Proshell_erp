@@ -32,8 +32,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     $allowedColors = ['Natural', 'Golden', 'White'];
 
-    if ($paperDetails === '' || $deckleSize === '' || $gsm === '' || $bf === '' || $weight === '' || $color === '') {
-        $error = 'All fields are required.';
+    if ($deckleSize === '' || $gsm === '' || $bf === '' || $weight === '' || $color === '') {
+        $error = 'All fields except Paper Details are required.';
     } elseif (!is_numeric($gsm) || !is_numeric($bf) || !is_numeric($weight)) {
         $error = 'GSM, BF, and Weight must be valid numbers.';
     } elseif (!in_array($color, $allowedColors, true)) {
@@ -134,7 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <div style="margin-bottom: 16px;">
               <label for="paper_details" style="display:block; margin-bottom: 6px; font-weight: 600; font-size: 0.875rem; color: #475569;">Paper Details</label>
-              <input type="text" id="paper_details" name="paper_details" value="<?= isset($_POST['paper_details']) ? e($_POST['paper_details']) : '' ?>" class="form-input" required style="width: 100%;">
+              <input type="text" id="paper_details" name="paper_details" value="<?= isset($_POST['paper_details']) ? e($_POST['paper_details']) : '' ?>" class="form-input" style="width: 100%;">
             </div>
 
             <div class="grid-2" style="margin-bottom: 16px;">

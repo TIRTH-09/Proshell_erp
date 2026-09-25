@@ -96,6 +96,29 @@ function navItem(string $href, string $icon, string $label, string $page, bool $
 
   <!-- Footer: User Info + Logout -->
   <div class="sidebar-footer">
+
+    <!-- Dark Mode Toggle -->
+    <div style="padding: 8px 16px 8px; border-bottom: 1px solid rgba(255,255,255,0.08);">
+      <button id="theme-toggle" onclick="ProShellToggleDark()" style="
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        background: rgba(255,255,255,0.07);
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 8px;
+        padding: 8px 12px;
+        cursor: pointer;
+        color: #cbd5e1;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        transition: background 0.2s;
+      " onmouseover="this.style.background='rgba(255,255,255,0.12)'" onmouseout="this.style.background='rgba(255,255,255,0.07)'">
+        <i id="theme-toggle-icon" class="bi bi-moon" style="font-size:15px;"></i>
+        <span id="theme-toggle-label">Dark Mode</span>
+      </button>
+    </div>
+
     <div class="sidebar-user">
       <div class="sidebar-avatar" aria-hidden="true"><?= e($userInitial) ?></div>
       <div class="sidebar-user-info">
@@ -112,3 +135,16 @@ function navItem(string $href, string $icon, string $label, string $page, bool $
   </div>
 
 </aside>
+
+<script>
+  // Sync the sidebar toggle button icon/label to the current saved theme
+  (function() {
+    var icon  = document.getElementById('theme-toggle-icon');
+    var label = document.getElementById('theme-toggle-label');
+    if (!icon || !label) return;
+    if (localStorage.getItem('proshell_theme') === 'dark') {
+      icon.className  = 'bi bi-brightness-high';
+      label.textContent = 'Light Mode';
+    }
+  })();
+</script>

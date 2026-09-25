@@ -1,7 +1,10 @@
 <?php
 /**
- * ProShell ERP – QR Label Generator
+ * ProShell ERP – QR Label Generator (A4 Multi-Label)
  * Accessible to Admin and Production roles.
+ *
+ * Layout: A4 portrait, 2 columns × 5 rows = 10 labels per page.
+ * Multiple pages are produced automatically when > 10 rolls are selected.
  */
 
 require_once __DIR__ . '/../../../config/config.php';
@@ -20,58 +23,209 @@ $initial  = strtoupper(substr($fullName, 0, 1));
 
 $db = getDB();
 $search = $_GET['search'] ?? '';
-$rollId = $_GET['roll_id'] ?? null;
-$selectedRoll = null;
 
-if ($rollId) {
+/* ── Resolve which rolls to show labels for ──────────────────────────── */
+// Single roll (legacy link): ?roll_id=123
+// Multiple rolls (checkbox selection): ?roll_ids[]=1&roll_ids[]=2…
+$selectedRolls = [];
+
+if (!empty($_GET['roll_ids']) && is_array($_GET['roll_ids'])) {
+    $ids = array_map('intval', $_GET['roll_ids']);
+    $ids = array_filter($ids, fn($i) => $i > 0);
+    if ($ids) {
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $db->prepare("SELECT * FROM paper_rolls WHERE id IN ($placeholders) ORDER BY id ASC");
+        $stmt->execute(array_values($ids));
+        $selectedRolls = $stmt->fetchAll();
+    }
+} elseif (!empty($_GET['roll_id'])) {
     $stmt = $db->prepare("SELECT * FROM paper_rolls WHERE id = :id");
-    $stmt->execute(['id' => $rollId]);
-    $selectedRoll = $stmt->fetch();
+    $stmt->execute(['id' => (int)$_GET['roll_id']]);
+    $roll = $stmt->fetch();
+    if ($roll) {
+        $selectedRolls = [$roll];
+    }
 }
 
+/* ── Roll list (search / browse) ──────────────────────────────────── */
 $rolls = [];
-if (!$selectedRoll) {
+if (empty($selectedRolls)) {
     if ($search !== '') {
-        $stmt = $db->prepare("SELECT * FROM paper_rolls WHERE roll_number LIKE :search OR paper_details LIKE :search ORDER BY id DESC LIMIT 50");
-        $stmt->execute(['search' => '%' . $search . '%']);
+        $stmt = $db->prepare("SELECT * FROM paper_rolls WHERE roll_number LIKE :s OR paper_details LIKE :s ORDER BY id DESC LIMIT 50");
+        $stmt->execute(['s' => '%' . $search . '%']);
         $rolls = $stmt->fetchAll();
     } else {
-        $stmt = $db->query("SELECT * FROM paper_rolls ORDER BY id DESC LIMIT 10");
+        $stmt = $db->query("SELECT * FROM paper_rolls ORDER BY id DESC LIMIT 20");
         $rolls = $stmt->fetchAll();
     }
 }
+
+define('LABEL_COMPANY', 'ProShell');
 ?>
 <?php include __DIR__ . '/../../layout/header.php'; ?>
 
 <style>
-/* Print Styles */
+/* ══════════════════════════════════════════════════════════════
+   QR A4 Label Sheet — Screen + Print Styles
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── A4 sheet rendered on screen ────────────────────────────── */
+.a4-sheet {
+    width: 794px;
+    min-height: 1123px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 4px 20px rgba(0,0,0,.12);
+    padding: 24px 20px;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: repeat(5, 1fr);
+    gap: 10px;
+}
+
+/* Scale to fit card on screen */
+.a4-scale-host {
+    width: 100%;
+    overflow: hidden;
+    /* height = 1123 * 0.72 */
+    height: 808px;
+    margin-bottom: 24px;
+}
+.a4-scale-inner {
+    transform: scale(0.72);
+    transform-origin: top left;
+    width: 794px;
+}
+
+/* ── Individual label ────────────────────────────────────────── */
+.roll-label {
+    border: 1px solid #94a3b8;
+    border-radius: 3px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #fff;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.roll-label.empty {
+    border-style: dashed;
+    border-color: #e2e8f0;
+    background: #f8fafc;
+}
+
+.label-company {
+    font-size: 8pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: #0f172a;
+    text-align: center;
+    border-bottom: 1.5px solid #0f172a;
+    width: 100%;
+    padding-bottom: 3px;
+    margin-bottom: 3px;
+    font-family: 'Inter', sans-serif;
+}
+
+.label-roll-number {
+    font-size: 8.5pt;
+    font-weight: 700;
+    color: #1e293b;
+    font-family: monospace;
+    letter-spacing: 0.5px;
+    margin-bottom: 3px;
+    text-align: center;
+}
+
+.label-qr {
+    margin: 2px 0;
+    line-height: 0;
+}
+.label-qr canvas,
+.label-qr img {
+    width: 90px !important;
+    height: 90px !important;
+    display: block;
+}
+
+.label-info {
+    width: 100%;
+    font-size: 7pt;
+    color: #334155;
+    margin-top: 3px;
+    font-family: 'Inter', sans-serif;
+    line-height: 1.45;
+}
+.label-info table { width: 100%; border-collapse: collapse; }
+.label-info td { padding: 0 2px; vertical-align: top; }
+.label-info td:first-child {
+    font-weight: 600;
+    color: #64748b;
+    white-space: nowrap;
+    width: 44%;
+}
+.label-info td:last-child { color: #0f172a; }
+
+/* ══════════════════════════════════════════════════════════════
+   PRINT STYLES — only #a4-print-root is rendered
+   ══════════════════════════════════════════════════════════════ */
 @media print {
-    body * {
-        visibility: hidden;
-    }
-    #print-area, #print-area * {
-        visibility: visible;
-    }
-    #print-area {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        margin: 0;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-    }
     @page {
-        margin: 0;
-        size: auto;
+        size: A4 portrait;
+        margin: 10mm;
     }
+
+    /* Hide absolutely everything */
+    body * { visibility: hidden; }
+
+    /* Reveal only the label root */
+    #a4-print-root,
+    #a4-print-root * { visibility: visible; }
+
+    #a4-print-root {
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: #fff;
+        display: block;
+    }
+
+    /* Reset screen scale for print */
+    .a4-scale-host { height: auto !important; overflow: visible !important; }
+    .a4-scale-inner { transform: none !important; width: auto !important; }
+
+    .a4-sheet {
+        width: 190mm;
+        height: 277mm;
+        min-height: 0;
+        padding: 4mm 3mm;
+        gap: 3mm;
+        border: none;
+        box-shadow: none;
+        page-break-after: always;
+    }
+    .a4-sheet:last-child { page-break-after: avoid; }
+
+    .roll-label {
+        border: 0.5pt solid #666;
+        padding: 3pt 5pt;
+    }
+    .roll-label.empty { border: 0.5pt dashed #bbb; }
+
+    .label-company { font-size: 7pt; }
+    .label-roll-number { font-size: 8pt; }
+
+    .label-qr canvas,
+    .label-qr img { width: 78px !important; height: 78px !important; }
+
+    .label-info { font-size: 6.5pt; }
 }
 </style>
 
-<!-- We load the qrcode.min.js library for QR generation -->
+<!-- QR library -->
 <script src="<?= BASE_URL ?>/public/assets/js/qrcode.min.js"></script>
 
 <div class="app-shell">
@@ -85,7 +239,7 @@ if (!$selectedRoll) {
         </button>
         <div>
           <div class="page-title">QR Label Generator</div>
-          <div class="page-subtitle">Generate labels for existing paper rolls</div>
+          <div class="page-subtitle">Generate A4 label sheets (2 × 5 = 10 labels per page)</div>
         </div>
       </div>
       <div class="top-header-right">
@@ -97,116 +251,240 @@ if (!$selectedRoll) {
       </div>
     </header>
 
-    <main class="page-content no-print" id="main-content">
-      
-      <?php if ($selectedRoll): ?>
-        <div class="card fade-in-up" style="max-width: 600px; margin: 0 auto;">
-          <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="card-title">
-              <i class="bi bi-qr-code" style="margin-right:6px;color:#a855f7;"></i>
-              QR Label Preview
-            </span>
-            <a href="index.php" class="btn btn-secondary" style="padding: 6px 12px; font-size:0.75rem;"><i class="bi bi-arrow-left"></i> Back to list</a>
-          </div>
-          <div class="card-body" style="text-align:center;">
-            
-            <div id="print-area" style="padding: 24px; border: 2px dashed #cbd5e1; display:inline-block; margin-bottom: 24px; background: #fff;">
-                <div style="font-size: 1.25rem; font-weight: 800; color: #000; margin-bottom: 12px; font-family: monospace;">QR CODE</div>
-                <div id="qrcode-container" style="display:flex; justify-content:center; margin-bottom: 12px;"></div>
-                <div style="font-size: 1.5rem; font-weight: 800; color: #000; font-family: monospace; letter-spacing: 2px;"><?= e($selectedRoll['roll_number']) ?></div>
-            </div>
+    <main class="page-content" id="main-content">
 
-            <div style="margin-bottom: 24px; text-align:left; background: #f8fafc; padding: 16px; border-radius: 8px;">
-                <div style="font-size: 0.875rem; font-weight: 600; color: #475569; margin-bottom: 8px;">Roll Information</div>
-                <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.875rem;">
-                    <div><strong style="color: #64748b;">Details:</strong> <?= e($selectedRoll['paper_details']) ?></div>
-                    <div><strong style="color: #64748b;">Deckle:</strong> <?= e($selectedRoll['deckle_size']) ?></div>
-                    <div><strong style="color: #64748b;">GSM:</strong> <?= e($selectedRoll['gsm']) ?></div>
-                    <div><strong style="color: #64748b;">BF:</strong> <?= e($selectedRoll['bf']) ?></div>
-                    <div><strong style="color: #64748b;">Weight:</strong> <?= e($selectedRoll['weight']) ?> kg</div>
-                    <div><strong style="color: #64748b;">Color:</strong> <?= e($selectedRoll['color']) ?></div>
-                </div>
-            </div>
+      <?php if (!empty($selectedRolls)): ?>
+      <!-- ═══════════════════════════════════════════════════════
+           PREVIEW + PRINT VIEW
+           ═══════════════════════════════════════════════════════ -->
 
-            <button onclick="window.print()" class="btn btn-primary" style="padding: 12px 24px; font-size: 1rem;">
-                <i class="bi bi-printer"></i> Print Label
+        <!-- Action bar (hidden during print) -->
+        <div class="card fade-in-up no-print" style="margin-bottom:20px;">
+          <div class="card-body" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:14px 20px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <a href="index.php<?= $search ? '?search='.urlencode($search) : '' ?>"
+                 class="btn btn-secondary" style="padding:6px 14px; font-size:0.8rem;">
+                <i class="bi bi-arrow-left"></i> Back to List
+              </a>
+              <span style="font-size:0.875rem; color:#475569;">
+                <i class="bi bi-info-circle" style="color:#3b82f6;"></i>
+                &nbsp;<strong><?= count($selectedRolls) ?></strong> roll<?= count($selectedRolls) > 1 ? 's' : '' ?>
+                &nbsp;·&nbsp;
+                <strong><?= ceil(count($selectedRolls) / 10) ?></strong> A4 page<?= ceil(count($selectedRolls) / 10) > 1 ? 's' : '' ?>
+                &nbsp;·&nbsp; 10 labels per page
+              </span>
+            </div>
+            <button onclick="window.print()" class="btn btn-primary" style="padding:10px 24px;">
+              <i class="bi bi-printer"></i>&nbsp; Print Label Sheet
             </button>
-            
           </div>
         </div>
 
+        <!-- Printable root — ONLY this block goes to the printer -->
+        <div id="a4-print-root">
+          <?php
+          $pages = array_chunk($selectedRolls, 10);
+          foreach ($pages as $pageIdx => $pageRolls):
+          ?>
+            <div class="a4-scale-host">
+              <div class="a4-scale-inner">
+                <div class="a4-sheet" id="sheet-<?= $pageIdx ?>">
+                  <?php for ($slot = 0; $slot < 10; $slot++):
+                    $r = $pageRolls[$slot] ?? null;
+                  ?>
+                    <?php if ($r): ?>
+                      <div class="roll-label" id="label-<?= $pageIdx ?>-<?= $slot ?>">
+                        <div class="label-company"><?= LABEL_COMPANY ?></div>
+                        <div class="label-roll-number"><?= e($r['roll_number']) ?></div>
+                        <div class="label-qr" id="qr-<?= $pageIdx ?>-<?= $slot ?>"></div>
+                        <div class="label-info">
+                          <table>
+                            <tr><td>GSM:</td><td><?= e($r['gsm']) ?></td></tr>
+                            <tr><td>Deckle:</td><td><?= e($r['deckle_size']) ?></td></tr>
+                            <tr><td>BF:</td><td><?= e($r['bf']) ?></td></tr>
+                            <tr><td>Weight:</td><td><?= e($r['weight']) ?> kg</td></tr>
+                            <tr><td>Color:</td><td><?= e($r['color']) ?></td></tr>
+                            <?php if (!empty($r['paper_details'])): ?>
+                            <tr><td>Details:</td><td><?= e($r['paper_details']) ?></td></tr>
+                            <?php endif; ?>
+                          </table>
+                        </div>
+                      </div>
+                    <?php else: ?>
+                      <div class="roll-label empty"></div>
+                    <?php endif; ?>
+                  <?php endfor; ?>
+                </div><!-- /.a4-sheet -->
+              </div><!-- /.a4-scale-inner -->
+            </div><!-- /.a4-scale-host -->
+            <?php if ($pageIdx < count($pages) - 1): ?>
+              <div class="no-print" style="text-align:center; font-size:0.75rem; color:#94a3b8; padding:6px 0;">
+                ── Page <?= $pageIdx + 1 ?> of <?= count($pages) ?> ──
+              </div>
+            <?php endif; ?>
+          <?php endforeach; ?>
+        </div><!-- /#a4-print-root -->
+
+        <!-- QR generation script -->
         <script>
-            // Generate QR code using the roll number
-            var qrText = "<?= htmlspecialchars($selectedRoll['roll_number'], ENT_QUOTES, 'UTF-8') ?>";
-            new QRCode(document.getElementById("qrcode-container"), {
-                text: qrText,
-                width: 200,
-                height: 200,
-                colorDark : "#000000",
-                colorLight : "#ffffff",
-                correctLevel : QRCode.CorrectLevel.H
+        (function () {
+          var labels = <?= json_encode(array_values(array_map(fn($r) => $r['roll_number'], $selectedRolls))) ?>;
+          var PER_PAGE = 10;
+
+          labels.forEach(function (rollNum, idx) {
+            var page = Math.floor(idx / PER_PAGE);
+            var slot = idx % PER_PAGE;
+            var el   = document.getElementById('qr-' + page + '-' + slot);
+            if (!el) return;
+            new QRCode(el, {
+              text:         rollNum,
+              width:        90,
+              height:       90,
+              colorDark:    '#000000',
+              colorLight:   '#ffffff',
+              correctLevel: QRCode.CorrectLevel.H
             });
+          });
+        })();
         </script>
 
       <?php else: ?>
+      <!-- ═══════════════════════════════════════════════════════
+           ROLL SELECTION LIST
+           ═══════════════════════════════════════════════════════ -->
+
         <div class="card fade-in-up">
           <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
             <span class="card-title">
               <i class="bi bi-upc-scan" style="margin-right:6px;color:#3b82f6;"></i>
-              Select Roll to Generate QR
+              Select Rolls to Generate Labels
             </span>
             <form method="GET" action="index.php" style="display:flex; gap:8px; align-items:center;">
-              <input type="text" name="search" value="<?= e($search) ?>" placeholder="Search Roll Number..." class="form-input" style="width:250px;">
-              <button type="submit" class="btn btn-primary" style="padding: 8px 16px;"><i class="bi bi-search"></i> Search</button>
+              <input type="text" name="search" value="<?= e($search) ?>"
+                     placeholder="Search Roll Number..." class="form-input" style="width:250px;">
+              <button type="submit" class="btn btn-primary" style="padding:8px 16px;">
+                <i class="bi bi-search"></i> Search
+              </button>
               <?php if ($search !== ''): ?>
-                <a href="index.php" class="btn btn-secondary" style="padding: 8px 16px;">Clear</a>
+                <a href="index.php" class="btn btn-secondary" style="padding:8px 16px;">Clear</a>
               <?php endif; ?>
             </form>
           </div>
+
           <div class="card-body">
             <?php if (empty($rolls)): ?>
-              <div style="text-align:center; padding: 40px; color: #64748b;">
-                <i class="bi bi-search" style="font-size:48px; color: #cbd5e1; margin-bottom: 16px; display:block;"></i>
+              <div style="text-align:center; padding:40px; color:#64748b;">
+                <i class="bi bi-search" style="font-size:48px; color:#cbd5e1; margin-bottom:16px; display:block;"></i>
                 <p>No paper rolls found.</p>
               </div>
             <?php else: ?>
-              <div style="overflow-x:auto;">
-                <table style="width:100%; border-collapse:collapse; min-width: 700px;">
-                  <thead>
-                    <tr style="border-bottom: 2px solid #e2e8f0; text-align:left;">
-                      <th style="padding: 12px; font-weight:600; color:#475569; font-size:0.875rem;">Roll Number</th>
-                      <th style="padding: 12px; font-weight:600; color:#475569; font-size:0.875rem;">Details</th>
-                      <th style="padding: 12px; font-weight:600; color:#475569; font-size:0.875rem;">GSM</th>
-                      <th style="padding: 12px; font-weight:600; color:#475569; font-size:0.875rem;">BF</th>
-                      <th style="padding: 12px; font-weight:600; color:#475569; font-size:0.875rem;">Weight</th>
-                      <th style="padding: 12px; font-weight:600; color:#475569; font-size:0.875rem;">Color</th>
-                      <th style="padding: 12px; font-weight:600; color:#475569; font-size:0.875rem; text-align:right;">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <?php foreach ($rolls as $roll): ?>
-                    <tr style="border-bottom: 1px solid #f1f5f9;">
-                      <td style="padding: 12px; font-size:0.875rem; font-weight:600; color:#0f172a;"><?= e($roll['roll_number']) ?></td>
-                      <td style="padding: 12px; font-size:0.875rem; color:#475569;"><?= e($roll['paper_details']) ?></td>
-                      <td style="padding: 12px; font-size:0.875rem; color:#475569;"><?= e($roll['gsm']) ?></td>
-                      <td style="padding: 12px; font-size:0.875rem; color:#475569;"><?= e($roll['bf']) ?></td>
-                      <td style="padding: 12px; font-size:0.875rem; color:#475569;"><?= e($roll['weight']) ?> kg</td>
-                      <td style="padding: 12px; font-size:0.875rem; color:#475569;"><?= e($roll['color']) ?></td>
-                      <td style="padding: 12px; font-size:0.875rem; text-align:right;">
-                        <a href="index.php?roll_id=<?= $roll['id'] ?>" class="btn btn-primary" style="padding: 6px 12px; font-size: 0.75rem; background-color: #a855f7; border-color: #a855f7;">
-                          <i class="bi bi-qr-code"></i> Generate QR
-                        </a>
-                      </td>
-                    </tr>
-                    <?php endforeach; ?>
-                  </tbody>
-                </table>
-              </div>
+
+              <form method="GET" action="index.php" id="label-select-form">
+                <?php if ($search !== ''): ?>
+                  <input type="hidden" name="search" value="<?= e($search) ?>">
+                <?php endif; ?>
+
+                <!-- Toolbar -->
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+                  <div style="display:flex; gap:8px; align-items:center;">
+                    <button type="button" onclick="selectAll()" class="btn btn-secondary" style="padding:5px 12px; font-size:0.78rem;">
+                      <i class="bi bi-check2-all"></i> Select All
+                    </button>
+                    <button type="button" onclick="clearAll()" class="btn btn-secondary" style="padding:5px 12px; font-size:0.78rem;">
+                      <i class="bi bi-x-square"></i> Clear
+                    </button>
+                    <span id="sel-count" style="font-size:0.8rem; color:#64748b;">0 selected</span>
+                  </div>
+                  <button type="submit" class="btn btn-primary" id="generate-btn"
+                          style="padding:8px 18px;" disabled>
+                    <i class="bi bi-qr-code"></i> Generate Label Sheet
+                  </button>
+                </div>
+
+                <div style="overflow-x:auto;">
+                  <table style="width:100%; border-collapse:collapse; min-width:700px;">
+                    <thead>
+                      <tr style="border-bottom:2px solid #e2e8f0; text-align:left;">
+                        <th style="padding:10px 12px; width:36px;">
+                          <input type="checkbox" id="chk-all" onchange="toggleAll(this)"
+                                 title="Select / Deselect all" style="cursor:pointer;">
+                        </th>
+                        <th style="padding:10px 12px; font-weight:600; color:#475569; font-size:0.875rem;">Roll Number</th>
+                        <th style="padding:10px 12px; font-weight:600; color:#475569; font-size:0.875rem;">Details</th>
+                        <th style="padding:10px 12px; font-weight:600; color:#475569; font-size:0.875rem;">GSM</th>
+                        <th style="padding:10px 12px; font-weight:600; color:#475569; font-size:0.875rem;">BF</th>
+                        <th style="padding:10px 12px; font-weight:600; color:#475569; font-size:0.875rem;">Weight</th>
+                        <th style="padding:10px 12px; font-weight:600; color:#475569; font-size:0.875rem;">Color</th>
+                        <th style="padding:10px 12px; font-weight:600; color:#475569; font-size:0.875rem; text-align:right;">Quick Print</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <?php foreach ($rolls as $roll): ?>
+                      <tr style="border-bottom:1px solid #f1f5f9;">
+                        <td style="padding:10px 12px;">
+                          <input type="checkbox" name="roll_ids[]" value="<?= $roll['id'] ?>"
+                                 class="roll-cb" onchange="updateCount()" style="cursor:pointer;">
+                        </td>
+                        <td style="padding:10px 12px; font-size:0.875rem; font-weight:600; color:#0f172a;"><?= e($roll['roll_number']) ?></td>
+                        <td style="padding:10px 12px; font-size:0.875rem; color:#475569;"><?= e($roll['paper_details']) ?></td>
+                        <td style="padding:10px 12px; font-size:0.875rem; color:#475569;"><?= e($roll['gsm']) ?></td>
+                        <td style="padding:10px 12px; font-size:0.875rem; color:#475569;"><?= e($roll['bf']) ?></td>
+                        <td style="padding:10px 12px; font-size:0.875rem; color:#475569;"><?= e($roll['weight']) ?> kg</td>
+                        <td style="padding:10px 12px; font-size:0.875rem; color:#475569;"><?= e($roll['color']) ?></td>
+                        <td style="padding:10px 12px; text-align:right;">
+                          <a href="index.php?roll_id=<?= $roll['id'] ?>"
+                             class="btn btn-primary"
+                             style="padding:5px 10px; font-size:0.72rem; background:#a855f7; border-color:#a855f7;">
+                            <i class="bi bi-qr-code"></i> Print 1
+                          </a>
+                        </td>
+                      </tr>
+                      <?php endforeach; ?>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div style="margin-top:14px; text-align:right;">
+                  <button type="submit" class="btn btn-primary" id="generate-btn2"
+                          style="padding:10px 22px;" disabled>
+                    <i class="bi bi-qr-code"></i> Generate Label Sheet for Selected
+                  </button>
+                </div>
+              </form>
+
+              <script>
+              function updateCount() {
+                var cbs      = document.querySelectorAll('.roll-cb');
+                var checked  = document.querySelectorAll('.roll-cb:checked').length;
+                document.getElementById('sel-count').textContent    = checked + ' selected';
+                document.getElementById('generate-btn').disabled    = checked === 0;
+                document.getElementById('generate-btn2').disabled   = checked === 0;
+                document.getElementById('chk-all').indeterminate    =
+                  checked > 0 && checked < cbs.length;
+                document.getElementById('chk-all').checked          = checked === cbs.length && checked > 0;
+              }
+              function toggleAll(master) {
+                document.querySelectorAll('.roll-cb').forEach(function(cb){ cb.checked = master.checked; });
+                updateCount();
+              }
+              function selectAll() {
+                document.querySelectorAll('.roll-cb').forEach(function(cb){ cb.checked = true; });
+                document.getElementById('chk-all').checked = true;
+                updateCount();
+              }
+              function clearAll() {
+                document.querySelectorAll('.roll-cb').forEach(function(cb){ cb.checked = false; });
+                document.getElementById('chk-all').checked = false;
+                updateCount();
+              }
+              </script>
+
             <?php endif; ?>
           </div>
         </div>
+
       <?php endif; ?>
-      
+
     </main>
 
     <footer class="no-print" style="padding:16px 28px;border-top:1px solid #e2e8f0;background:#fff;text-align:center;">
@@ -214,8 +492,7 @@ if (!$selectedRoll) {
         <?= APP_NAME ?> &nbsp;·&nbsp; v<?= APP_VERSION ?> &nbsp;·&nbsp; &copy; <?= date('Y') ?>
       </p>
     </footer>
-
-  </div>
-</div>
+  </div><!-- /.main-wrapper -->
+</div><!-- /.app-shell -->
 
 <?php include __DIR__ . '/../../layout/footer.php'; ?>

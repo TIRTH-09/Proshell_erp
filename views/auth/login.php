@@ -43,6 +43,7 @@ $pageTitle = 'Login';
   <meta name="description" content="Login to ProShell ERP – Corrugated Box Production Tracking">
   <meta name="robots" content="noindex, nofollow">
 
+  <script src="<?= BASE_URL ?>/public/assets/js/app.js"></script>
   <title>Login – <?= APP_NAME ?></title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
