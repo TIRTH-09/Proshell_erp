@@ -1,12 +1,17 @@
 -- ============================================================
 -- ProShell ERP – Database Schema
--- Version: 1.0.0
--- 
+-- Version: 1.1.0  (Foundation Cleanup)
+--
 -- Import via phpMyAdmin or:
 --   mysql -u root -p < database/schema.sql
 --
--- This file creates the database from scratch including seed
--- user accounts for all three roles.
+-- This file is the authoritative schema for the current
+-- foundation.  It creates only the tables required for
+-- authentication and the three user accounts.
+--
+-- Tables for Paper Roll Registry, Stock/Consumption,
+-- Production/Process Tracking, QR codes, and Reports
+-- will be added in later modules – one at a time.
 -- ============================================================
 
 CREATE DATABASE IF NOT EXISTS `proshell_erp`
@@ -17,7 +22,7 @@ USE `proshell_erp`;
 
 -- ─── Users ──────────────────────────────────────────────────────────────────
 -- Stores all login accounts for Admin, Production 1, and Production 2.
--- Password is stored as a BCrypt hash (never plain text).
+-- Passwords are stored as BCrypt hashes (never plain text).
 
 CREATE TABLE IF NOT EXISTS `users` (
     `id`            INT(11)         NOT NULL AUTO_INCREMENT,
@@ -36,25 +41,6 @@ CREATE TABLE IF NOT EXISTS `users` (
   COMMENT='Login accounts for all system users';
 
 
--- ─── Paper Rolls ─────────────────────────────────────────────────────────────
--- Registry of all paper rolls. Roll number is generated permanently.
-
-CREATE TABLE IF NOT EXISTS `paper_rolls` (
-    `id`            INT(11)         NOT NULL AUTO_INCREMENT,
-    `roll_number`   VARCHAR(20)     NOT NULL,
-    `paper_details` VARCHAR(255)    NOT NULL,
-    `deckle_size`   VARCHAR(50)     NOT NULL,
-    `gsm`           DECIMAL(10,2)   NOT NULL,
-    `bf`            DECIMAL(10,2)   NOT NULL,
-    `weight`        DECIMAL(10,2)   NOT NULL,
-    `color`         ENUM('Natural','Golden','White') NOT NULL,
-    `created_at`    TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    `updated_at`    TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (`id`),
-    UNIQUE KEY `uq_roll_number` (`roll_number`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  COMMENT='Paper Roll Registry';
-
 -- ─── Seed Accounts ───────────────────────────────────────────────────────────
 -- Passwords are BCrypt hashes generated with PHP password_hash().
 --
@@ -62,17 +48,18 @@ CREATE TABLE IF NOT EXISTS `paper_rolls` (
 --   production1 → Prod1@1234
 --   production2 → Prod2@1234
 --
+-- The hashes below were pre-computed with password_hash('...', PASSWORD_BCRYPT, ['cost'=>12]).
 -- IMPORTANT: Change these passwords immediately on any production deployment.
+--
+-- INSERT IGNORE is used so that re-importing this file against an existing
+-- database does not overwrite accounts that may have had their passwords changed.
 
-INSERT INTO `users` (`username`, `password_hash`, `full_name`, `role`, `is_active`)
+INSERT IGNORE INTO `users` (`username`, `password_hash`, `full_name`, `role`, `is_active`)
 VALUES
     (
         'admin',
-        '$2y$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
-        -- Hash above is a placeholder. Run install.php to regenerate real hashes,
-        -- OR use the hashes below which are pre-computed.
-        -- Real hash for Admin@1234:
         '$2y$12$LX.zJbVELh5LB7w/bGHHveRoA7UiCtbfk3cJlz7hUlO9c5j7K6pEu',
+        'Administrator',
         'admin',
         1
     ),
@@ -91,6 +78,14 @@ VALUES
         1
     );
 
--- NOTE: The INSERT above uses placeholder hashes. Use install.php to properly
--- seed accounts with correctly generated BCrypt hashes. The INSERT is
--- provided for reference only; install.php is the recommended setup method.
+-- ─── Foundation complete ─────────────────────────────────────────────────────
+-- No additional tables at this stage.
+--
+-- Next modules will add their own tables here, including:
+--   • paper_rolls          (Paper Roll Registry module)
+--   • stock_transactions   (Stock / Consumption module)
+--   • production_records   (Product / Process Tracking module)
+--   • qr_labels            (QR Label module)
+-- Each will be introduced in its own task with the correct schema
+-- agreed with the client before implementation.
+-- ─────────────────────────────────────────────────────────────────────────────

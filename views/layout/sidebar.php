@@ -68,10 +68,11 @@ function navItem(string $href, string $icon, string $label, string $page, bool $
     <div class="nav-section-label">Overview</div>
     <?php navItem(BASE_URL . '/views/admin/dashboard.php', 'bi-speedometer2', 'Dashboard', 'dashboard'); ?>
 
-    <div class="nav-section-label">Production</div>
-    <?php navItem(BASE_URL . '/views/admin/rolls/index.php', 'bi-upc-scan', 'Paper Rolls', 'rolls'); ?>
+    <div class="nav-section-label">Modules</div>
+    <?php navItem('#', 'bi-upc-scan',      'Paper Roll Registry',  'rolls',    true, 'Soon'); ?>
+    <?php navItem('#', 'bi-archive',       'Stock / Consumption',  'stock',    true, 'Soon'); ?>
+    <?php navItem('#', 'bi-clipboard-data','Product / Process',    'records',  true, 'Soon'); ?>
     <?php navItem('#', 'bi-qr-code',       'QR Labels',            'qr',       true, 'Soon'); ?>
-    <?php navItem('#', 'bi-clipboard-data','Production Records',   'records',  true, 'Soon'); ?>
 
     <div class="nav-section-label">Administration</div>
     <?php navItem('#', 'bi-people',        'Users',                'users',    true, 'Soon'); ?>

@@ -84,14 +84,9 @@ $initial  = strtoupper(substr($fullName, 0, 1));
             <i class="bi bi-upc-scan"></i>
           </div>
           <div class="stat-info">
-            <div class="stat-label">Paper Rolls</div>
-            <div class="stat-value">
-              <?php
-                $rollCount = getDB()->query("SELECT COUNT(*) FROM paper_rolls")->fetchColumn();
-                echo e($rollCount);
-              ?>
-            </div>
-            <div class="stat-note">Registered Rolls</div>
+            <div class="stat-label">Paper Roll / Stock</div>
+            <div class="stat-value">—</div>
+            <div class="stat-note">Coming in next module</div>
           </div>
         </div>
 
@@ -166,9 +161,9 @@ $initial  = strtoupper(substr($fullName, 0, 1));
           <div class="card-body">
             <?php
             $roles = [
-                ['Admin',          'bi-shield-fill',     'Manages the system, views all data, reprints QR labels.',          'badge-navy'],
-                ['Production 1',   'bi-person-gear',     'Records production activity by scanning rolls at each process.',   'badge-blue'],
-                ['Production 2',   'bi-person-gear',     'Records production activity by scanning rolls at each process.',   'badge-blue'],
+                ['Admin',          'bi-shield-fill',     'Manages the system, registers paper rolls and stock, views all production data.',                        'badge-navy'],
+                ['Production 1',   'bi-person-gear',     'Records product and process tracking activity during production runs.',                                   'badge-blue'],
+                ['Production 2',   'bi-person-gear',     'Records product and process tracking activity during production runs.',                                   'badge-blue'],
             ];
             foreach ($roles as [$name, $icon, $desc, $badge]):
             ?>
@@ -203,15 +198,15 @@ $initial  = strtoupper(substr($fullName, 0, 1));
           <div class="module-grid">
             <?php
             $modules = [
-                ['bi-upc-scan',        'Paper Roll Registry',   'Register rolls with Roll Number, GSM, Deckle Size, BF, Weight, Color.',          true, 'rolls/index.php'],
-                ['bi-qr-code',         'QR Label Generator',    'Auto-generate and reprint QR stickers tied to a permanent Roll Number.',          false, '#'],
-                ['bi-clipboard2-data', 'Production Tracking',   'Workers scan QR to record process, time, machine, and production type.',          false, '#'],
-                ['bi-printer',         'QR Reprint',            'Reprint a damaged QR sticker using the existing Roll Number – no new roll.',       false, '#'],
-                ['bi-people',          'User Management',       'Admin can add, disable, or change passwords for worker accounts.',                 false, '#'],
-                ['bi-bar-chart-line',  'Production Reports',    'Admin views production history per roll, process, worker, and date.',              false, '#'],
-                ['bi-box-seam',        'Box Type Config',       'Configure Universal Box and Custom Box production types.',                         false, '#'],
-                ['bi-cpu',             'Machine Registry',      'Register and manage machines used in the production floor.',                       false, '#'],
-                ['bi-gear',            'Settings',              'App configuration, session timeouts, and system preferences.',                     false, '#'],
+                ['bi-upc-scan',        'Paper Roll Registry',      'Register rolls with Roll Number, GSM, Deckle Size, BF, Weight, Color.',                     false, '#'],
+                ['bi-archive',         'Stock / Consumption',      'Track paper roll stock levels and consumption across production runs.',                       false, '#'],
+                ['bi-clipboard2-data', 'Product / Process Tracking','Workers record product type and process steps against each roll.',                          false, '#'],
+                ['bi-qr-code',         'QR Labels',               'Auto-generate and reprint QR stickers tied to a permanent Roll Number.',                     false, '#'],
+                ['bi-people',          'User Management',          'Admin can add, disable, or change passwords for worker accounts.',                           false, '#'],
+                ['bi-bar-chart-line',  'Production Reports',       'Admin views production history per roll, process, worker, and date.',                        false, '#'],
+                ['bi-box-seam',        'Box Type Config',          'Configure Universal Box and Custom Box production types.',                                    false, '#'],
+                ['bi-cpu',             'Machine Registry',         'Register and manage machines used on the production floor.',                                  false, '#'],
+                ['bi-gear',            'Settings',                 'App configuration, session timeouts, and system preferences.',                               false, '#'],
             ];
             foreach ($modules as [$icon, $name, $desc, $active, $link]):
             ?>
