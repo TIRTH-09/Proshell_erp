@@ -91,8 +91,14 @@ function navItem(string $href, string $icon, string $label, string $page, bool $
 
   </nav>
 
-  <!-- Footer: User Info + Logout -->
+  <!-- Footer: Dark Mode Toggle + User Info + Logout -->
   <div class="sidebar-footer">
+    <!-- Dark Mode Toggle -->
+    <button class="theme-toggle-btn" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle Dark / Light mode">
+      <span class="theme-toggle-icon"><i class="bi bi-moon-stars-fill" id="theme-icon"></i></span>
+      <span class="theme-toggle-label" id="theme-label">Dark Mode</span>
+    </button>
+
     <div class="sidebar-user">
       <div class="sidebar-avatar" aria-hidden="true"><?= e($userInitial) ?></div>
       <div class="sidebar-user-info">

@@ -1,13 +1,13 @@
 -- ============================================================
 -- ProShell ERP – Database Schema
--- Version: 1.1.0  (Foundation Cleanup)
+-- Version: 1.2.0  (Dark Mode + Concurrent Login)
 --
 -- Import via phpMyAdmin or:
 --   mysql -u root -p < database/schema.sql
 --
 -- This file is the authoritative schema for the current
 -- foundation.  It creates only the tables required for
--- authentication and the three user accounts.
+-- authentication, session management, and the three user accounts.
 --
 -- Tables for Paper Roll Registry, Stock/Consumption,
 -- Production/Process Tracking, QR codes, and Reports
@@ -39,6 +39,35 @@ CREATE TABLE IF NOT EXISTS `users` (
     UNIQUE KEY `uq_username` (`username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Login accounts for all system users';
+
+
+-- ─── Active Sessions ─────────────────────────────────────────────────────────
+-- Enforces the ONE ACCOUNT = ONE ACTIVE SESSION rule.
+-- One row per user_id maximum (enforced by UNIQUE KEY uq_user_session).
+--
+-- session_token : SHA-256 hex hash of the random token stored in the PHP session.
+--                 Stored as a hash so the raw token never touches the DB.
+-- last_activity : updated on every authenticated page request.
+--                 Sessions inactive for > 30 minutes are treated as expired.
+-- created_at    : when this session was established.
+--
+-- INSERT … ON DUPLICATE KEY UPDATE is used at login time so the upsert is
+-- atomic and race-condition-safe without a separate SELECT + INSERT.
+
+CREATE TABLE IF NOT EXISTS `user_sessions` (
+    `id`            INT(11)         NOT NULL AUTO_INCREMENT,
+    `user_id`       INT(11)         NOT NULL,
+    `session_token` VARCHAR(64)     NOT NULL COMMENT 'SHA-256 hex of the random token',
+    `last_activity` TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP
+                        ON UPDATE CURRENT_TIMESTAMP,
+    `created_at`    TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_user_session` (`user_id`),
+    CONSTRAINT `fk_usersession_user`
+        FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='One active session per user – enforces concurrent login protection';
 
 
 -- ─── Seed Accounts ───────────────────────────────────────────────────────────
@@ -79,7 +108,7 @@ VALUES
     );
 
 -- ─── Foundation complete ─────────────────────────────────────────────────────
--- No additional tables at this stage.
+-- Foundation tables: users + user_sessions
 --
 -- Next modules will add their own tables here, including:
 --   • paper_rolls          (Paper Roll Registry module)

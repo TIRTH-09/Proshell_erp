@@ -1,14 +1,61 @@
 /**
  * ProShell ERP – Global JavaScript
- * Version: 1.0.0
+ * Version: 1.2.0
+ *
+ * Contents:
+ *  1. Dark Mode toggle (localStorage persistence)
+ *  2. Sidebar toggle (mobile)
+ *  3. Password visibility toggle
+ *  4. Login form loading state
+ *  5. Auto-dismiss alerts
+ *  6. Active nav item highlight
  */
 
 document.addEventListener('DOMContentLoaded', function () {
 
-  // ── Sidebar Toggle (mobile) ─────────────────────────────────────────────────
-  const hamburger = document.getElementById('hamburger-btn');
-  const sidebar   = document.getElementById('sidebar');
-  const overlay   = document.getElementById('sidebar-overlay');
+  // ── 1. Dark Mode ────────────────────────────────────────────────────────────
+
+  var THEME_KEY   = 'proshell_theme';
+  var themeToggle = document.getElementById('theme-toggle');
+  var themeIcon   = document.getElementById('theme-icon');
+  var themeLabel  = document.getElementById('theme-label');
+  var html        = document.documentElement;
+
+  /**
+   * Apply theme visually and update toggle button label/icon.
+   * @param {string} theme  'dark' | 'light'
+   */
+  function applyTheme(theme) {
+    if (theme === 'dark') {
+      html.classList.add('dark');
+      if (themeIcon)  themeIcon.className  = 'bi bi-sun-fill';
+      if (themeLabel) themeLabel.textContent = 'Light Mode';
+    } else {
+      html.classList.remove('dark');
+      if (themeIcon)  themeIcon.className  = 'bi bi-moon-stars-fill';
+      if (themeLabel) themeLabel.textContent = 'Dark Mode';
+    }
+  }
+
+  // Initialise from saved preference (already applied in header.php before paint,
+  // but we still need to update the button label/icon here).
+  var savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+  applyTheme(savedTheme);
+
+  if (themeToggle) {
+    themeToggle.addEventListener('click', function () {
+      var current = html.classList.contains('dark') ? 'dark' : 'light';
+      var next    = current === 'dark' ? 'light' : 'dark';
+      localStorage.setItem(THEME_KEY, next);
+      applyTheme(next);
+    });
+  }
+
+  // ── 2. Sidebar Toggle (mobile) ──────────────────────────────────────────────
+
+  var hamburger = document.getElementById('hamburger-btn');
+  var sidebar   = document.getElementById('sidebar');
+  var overlay   = document.getElementById('sidebar-overlay');
 
   function openSidebar() {
     if (sidebar)  sidebar.classList.add('open');
@@ -30,13 +77,14 @@ document.addEventListener('DOMContentLoaded', function () {
     if (e.key === 'Escape') closeSidebar();
   });
 
-  // ── Password Toggle ──────────────────────────────────────────────────────────
-  const pwdToggle = document.getElementById('pwd-toggle');
-  const pwdInput  = document.getElementById('password');
+  // ── 3. Password Toggle ───────────────────────────────────────────────────────
+
+  var pwdToggle = document.getElementById('pwd-toggle');
+  var pwdInput  = document.getElementById('password');
 
   if (pwdToggle && pwdInput) {
     pwdToggle.addEventListener('click', function () {
-      const isText = pwdInput.type === 'text';
+      var isText = pwdInput.type === 'text';
       pwdInput.type = isText ? 'password' : 'text';
       this.innerHTML = isText
         ? '&#128065;'   // eye icon
@@ -44,9 +92,10 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // ── Login Form: Loading State ─────────────────────────────────────────────────
-  const loginForm = document.getElementById('login-form');
-  const loginBtn  = document.getElementById('login-btn');
+  // ── 4. Login Form: Loading State ─────────────────────────────────────────────
+
+  var loginForm = document.getElementById('login-form');
+  var loginBtn  = document.getElementById('login-btn');
 
   if (loginForm && loginBtn) {
     loginForm.addEventListener('submit', function () {
@@ -55,10 +104,11 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // ── Auto-dismiss alerts ───────────────────────────────────────────────────────
-  const alerts = document.querySelectorAll('.alert[data-auto-dismiss]');
+  // ── 5. Auto-dismiss alerts ────────────────────────────────────────────────────
+
+  var alerts = document.querySelectorAll('.alert[data-auto-dismiss]');
   alerts.forEach(function (alert) {
-    const delay = parseInt(alert.dataset.autoDismiss, 10) || 4000;
+    var delay = parseInt(alert.dataset.autoDismiss, 10) || 4000;
     setTimeout(function () {
       alert.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
       alert.style.opacity    = '0';
@@ -67,8 +117,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }, delay);
   });
 
-  // ── Active nav item highlight ─────────────────────────────────────────────────
-  const currentPath = window.location.pathname;
+  // ── 6. Active nav item highlight ─────────────────────────────────────────────
+
+  var currentPath = window.location.pathname;
   document.querySelectorAll('.nav-item[href]').forEach(function (link) {
     if (link.getAttribute('href') === currentPath) {
       link.classList.add('active');

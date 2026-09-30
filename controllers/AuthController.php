@@ -4,6 +4,10 @@
  *
  * Handles the POST login form submission and logout.
  * This controller is NOT a router – it is included by login.php.
+ *
+ * v1.2.0 – Integrated concurrent-login check:
+ *           rejects a login if the account already has an active session
+ *           on another device/browser (within the 30-minute inactivity window).
  */
 
 require_once __DIR__ . '/../includes/db.php';
@@ -14,7 +18,7 @@ class AuthController
 {
     /**
      * Process a login POST request.
-     * Returns an array: ['success' => bool, 'error' => string]
+     * Returns an array: ['success' => bool, 'error' => string, 'redirect' => string]
      */
     public static function login(): array
     {
@@ -55,9 +59,9 @@ class AuthController
         }
 
         // ── Credential verification ───────────────────────────────────────────
-        // Use a constant-time comparison for both user-not-found and wrong password
+        // Use a constant-time comparison for both user-not-found and wrong-password
         // to prevent username enumeration via timing attacks.
-        $dummyHash = '$2y$12$invalidhashfortimingatttack00000000000000000000000000000';
+        $dummyHash   = '$2y$12$invalidhashfortimingatttack00000000000000000000000000000';
         $hashToCheck = $user ? $user['password_hash'] : $dummyHash;
 
         if (!$user || !password_verify($password, $hashToCheck)) {
@@ -67,6 +71,19 @@ class AuthController
         // ── Account status check ──────────────────────────────────────────────
         if (!$user['is_active']) {
             return ['success' => false, 'error' => 'Your account has been disabled. Contact the administrator.'];
+        }
+
+        // ── Concurrent login check ────────────────────────────────────────────
+        // Check AFTER password verification to avoid leaking whether an account
+        // is active on a timing / error-message basis.
+        $sessionCheck = checkExistingActiveSession((int) $user['id']);
+
+        if ($sessionCheck['has_active']) {
+            return [
+                'success' => false,
+                'error'   => 'This account is already active on another device. '
+                           . 'Please ask the current user to log out first, or wait 30 minutes for the session to expire automatically.',
+            ];
         }
 
         // ── Success ───────────────────────────────────────────────────────────

@@ -1,8 +1,9 @@
 <?php
 /**
  * ProShell ERP – Admin Dashboard
- * 
+ *
  * Protected: Admin role only.
+ * v1.2.0 – Clean professional ERP shell. No fake statistics.
  */
 
 require_once __DIR__ . '/../../config/config.php';
@@ -14,13 +15,22 @@ require_once __DIR__ . '/../../includes/functions.php';
 requireLogin();
 requireRole(ROLE_ADMIN);
 
-$pageTitle   = 'Admin Dashboard';
+$pageTitle   = 'Dashboard';
 $currentPage = 'dashboard';
 
 $fullName = sessionGet('full_name');
 $role     = sessionGet('role');
 $username = sessionGet('username');
 $initial  = strtoupper(substr($fullName, 0, 1));
+
+// Greeting based on time of day
+$hour     = (int) date('G');
+$greeting = match(true) {
+    $hour >= 5  && $hour < 12 => 'Good morning',
+    $hour >= 12 && $hour < 17 => 'Good afternoon',
+    $hour >= 17 && $hour < 21 => 'Good evening',
+    default                    => 'Welcome back',
+};
 ?>
 <?php include __DIR__ . '/../layout/header.php'; ?>
 
@@ -40,7 +50,7 @@ $initial  = strtoupper(substr($fullName, 0, 1));
         </button>
         <div>
           <div class="page-title">Dashboard</div>
-          <div class="page-subtitle">Welcome back, <?= e($fullName) ?></div>
+          <div class="page-subtitle"><?= e($greeting) ?>, <?= e($fullName) ?></div>
         </div>
       </div>
 
@@ -56,182 +66,116 @@ $initial  = strtoupper(substr($fullName, 0, 1));
     <!-- Page Content -->
     <main class="page-content" id="main-content">
 
-      <!-- System Status Banner -->
-      <div class="alert alert-info" style="margin-bottom:24px;">
-        <span class="alert-icon"><i class="bi bi-info-circle-fill"></i></span>
-        <div>
-          <strong>V1 Foundation Active</strong> &nbsp;·&nbsp;
-          Authentication and role management are running. Production modules will be added in the next development phase.
+      <?php
+      // Show session-expired message if redirected here after expiry
+      $expiredReason = $_GET['expired'] ?? '';
+      if ($expiredReason):
+      ?>
+      <div class="alert alert-warning" data-auto-dismiss="6000">
+        <span class="alert-icon"><i class="bi bi-clock-history"></i></span>
+        <div>Your previous session expired due to inactivity. Please log in again.</div>
+      </div>
+      <?php endif; ?>
+
+      <!-- Welcome Banner -->
+      <div class="dashboard-welcome fade-in-up">
+        <div class="dashboard-welcome-icon">
+          <i class="bi bi-boxes"></i>
+        </div>
+        <div class="dashboard-welcome-text">
+          <h1 class="dashboard-welcome-title"><?= e(APP_NAME) ?></h1>
+          <p class="dashboard-welcome-sub">Production Management System &nbsp;·&nbsp; v<?= APP_VERSION ?></p>
         </div>
       </div>
 
-      <!-- Stat Cards Row -->
-      <div class="grid-4 stat-cards-row" style="margin-bottom:24px;">
-        
-        <div class="stat-card fade-in-up fade-in-up-delay-1">
-          <div class="stat-icon stat-icon-blue">
-            <i class="bi bi-people-fill"></i>
-          </div>
-          <div class="stat-info">
-            <div class="stat-label">Active Users</div>
-            <div class="stat-value">3</div>
-            <div class="stat-note">Admin + 2 Workers</div>
-          </div>
-        </div>
-
-        <div class="stat-card fade-in-up fade-in-up-delay-2">
-          <div class="stat-icon stat-icon-amber">
-            <i class="bi bi-upc-scan"></i>
-          </div>
-          <div class="stat-info">
-            <div class="stat-label">Paper Roll / Stock</div>
-            <div class="stat-value">—</div>
-            <div class="stat-note">Coming in next module</div>
-          </div>
-        </div>
-
-        <div class="stat-card fade-in-up fade-in-up-delay-3">
-          <div class="stat-icon stat-icon-green">
-            <i class="bi bi-clipboard-check"></i>
-          </div>
-          <div class="stat-info">
-            <div class="stat-label">Production Records</div>
-            <div class="stat-value">—</div>
-            <div class="stat-note">Module coming soon</div>
-          </div>
-        </div>
-
-        <div class="stat-card fade-in-up fade-in-up-delay-4">
-          <div class="stat-icon stat-icon-purple">
-            <i class="bi bi-qr-code"></i>
-          </div>
-          <div class="stat-info">
-            <div class="stat-label">QR Labels</div>
-            <div class="stat-value">—</div>
-            <div class="stat-note">Module coming soon</div>
-          </div>
-        </div>
-
-      </div><!-- /stat-cards-row -->
-
-      <!-- Two Column Row: System Info + Modules -->
-      <div class="grid-2" style="margin-bottom:24px;">
-
-        <!-- System Information Card -->
-        <div class="card fade-in-up">
-          <div class="card-header">
-            <span class="card-title">
-              <i class="bi bi-info-circle" style="margin-right:6px;color:#3b82f6;"></i>
-              System Information
-            </span>
-          </div>
-          <div class="card-body">
-            <table style="width:100%;border-collapse:collapse;">
-              <tbody>
-                <?php
-                $info = [
-                    ['Logged In As',    e($fullName)],
-                    ['Username',        e($username)],
-                    ['Role',            'Administrator'],
-                    ['App Version',     APP_VERSION],
-                    ['PHP Version',     phpversion()],
-                    ['Session Status',  'Active'],
-                    ['Login Time',      date('d M Y, H:i')],
-                ];
-                foreach ($info as [$label, $value]):
-                ?>
-                <tr style="border-bottom:1px solid #f1f5f9;">
-                  <td style="padding:10px 0;font-size:0.875rem;font-weight:600;color:#475569;width:45%;"><?= $label ?></td>
-                  <td style="padding:10px 0;font-size:0.875rem;color:#0f172a;"><?= $value ?></td>
-                </tr>
-                <?php endforeach; ?>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Three Roles Overview -->
-        <div class="card fade-in-up">
-          <div class="card-header">
-            <span class="card-title">
-              <i class="bi bi-shield-check" style="margin-right:6px;color:#22c55e;"></i>
-              Access Roles
-            </span>
-          </div>
-          <div class="card-body">
-            <?php
-            $roles = [
-                ['Admin',          'bi-shield-fill',     'Manages the system, registers paper rolls and stock, views all production data.',                        'badge-navy'],
-                ['Production 1',   'bi-person-gear',     'Records product and process tracking activity during production runs.',                                   'badge-blue'],
-                ['Production 2',   'bi-person-gear',     'Records product and process tracking activity during production runs.',                                   'badge-blue'],
-            ];
-            foreach ($roles as [$name, $icon, $desc, $badge]):
-            ?>
-            <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:18px;">
-              <div style="width:36px;height:36px;border-radius:8px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                <i class="bi <?= $icon ?>" style="color:#475569;font-size:16px;"></i>
-              </div>
-              <div>
-                <div style="font-size:0.875rem;font-weight:700;color:#0f172a;display:flex;align-items:center;gap:8px;margin-bottom:2px;">
-                  <?= $name ?>
-                  <span class="badge <?= $badge ?>"><?= $name ?></span>
-                </div>
-                <div style="font-size:0.8125rem;color:#64748b;line-height:1.5;"><?= $desc ?></div>
-              </div>
-            </div>
-            <?php endforeach; ?>
-          </div>
-        </div>
-
-      </div><!-- /grid-2 -->
-
-      <!-- Upcoming Modules -->
-      <div class="card fade-in-up">
-        <div class="card-header">
-          <span class="card-title">
-            <i class="bi bi-grid-3x3-gap" style="margin-right:6px;color:#a855f7;"></i>
-            Upcoming Modules
+      <!-- ERP Modules Grid -->
+      <div class="erp-section fade-in-up">
+        <div class="erp-section-header">
+          <span class="erp-section-title">
+            <i class="bi bi-grid-3x3-gap"></i>
+            ERP Modules
           </span>
-          <span class="badge badge-gray">V1 Roadmap</span>
+          <span class="erp-section-sub">Modules are activated as development is completed</span>
         </div>
-        <div class="card-body">
-          <div class="module-grid">
-            <?php
-            $modules = [
-                ['bi-upc-scan',        'Paper Roll Registry',      'Register rolls with Roll Number, GSM, Deckle Size, BF, Weight, Color.',                     false, '#'],
-                ['bi-archive',         'Stock / Consumption',      'Track paper roll stock levels and consumption across production runs.',                       false, '#'],
-                ['bi-clipboard2-data', 'Product / Process Tracking','Workers record product type and process steps against each roll.',                          false, '#'],
-                ['bi-qr-code',         'QR Labels',               'Auto-generate and reprint QR stickers tied to a permanent Roll Number.',                     false, '#'],
-                ['bi-people',          'User Management',          'Admin can add, disable, or change passwords for worker accounts.',                           false, '#'],
-                ['bi-bar-chart-line',  'Production Reports',       'Admin views production history per roll, process, worker, and date.',                        false, '#'],
-                ['bi-box-seam',        'Box Type Config',          'Configure Universal Box and Custom Box production types.',                                    false, '#'],
-                ['bi-cpu',             'Machine Registry',         'Register and manage machines used on the production floor.',                                  false, '#'],
-                ['bi-gear',            'Settings',                 'App configuration, session timeouts, and system preferences.',                               false, '#'],
-            ];
-            foreach ($modules as [$icon, $name, $desc, $active, $link]):
-            ?>
-            <a href="<?= $active ? $link : '#' ?>" class="module-card <?= $active ? '' : 'disabled' ?>" style="text-decoration:none; color:inherit;">
-              <div class="module-icon <?= $active ? 'module-icon-active' : 'disabled-icon' ?>"><i class="bi <?= $icon ?>"></i></div>
-              <div>
-                <div class="module-name"><?= $name ?></div>
-                <div class="module-desc"><?= $desc ?></div>
-              </div>
-              <?php if (!$active): ?>
-                <span class="badge badge-gray" style="margin-top:4px;">Coming Soon</span>
-              <?php endif; ?>
-            </a>
-            <?php endforeach; ?>
+
+        <div class="erp-modules-grid">
+          <?php
+          $modules = [
+              [
+                  'icon'    => 'bi-upc-scan',
+                  'color'   => '#f59e0b',
+                  'bg'      => 'rgba(245,158,11,0.10)',
+                  'name'    => 'Paper Roll Registry',
+                  'desc'    => 'Register and manage incoming paper rolls — Roll Number, GSM, Deckle Size, BF, Weight, Color.',
+                  'active'  => false,
+              ],
+              [
+                  'icon'    => 'bi-archive',
+                  'color'   => '#10b981',
+                  'bg'      => 'rgba(16,185,129,0.10)',
+                  'name'    => 'Stock / Consumption',
+                  'desc'    => 'Track paper roll stock levels and consumption across production runs.',
+                  'active'  => false,
+              ],
+              [
+                  'icon'    => 'bi-clipboard2-data',
+                  'color'   => '#3b82f6',
+                  'bg'      => 'rgba(59,130,246,0.10)',
+                  'name'    => 'Product / Process Tracking',
+                  'desc'    => 'Record production activity — product type, process steps, machine, and worker per roll.',
+                  'active'  => false,
+              ],
+              [
+                  'icon'    => 'bi-qr-code',
+                  'color'   => '#6366f1',
+                  'bg'      => 'rgba(99,102,241,0.10)',
+                  'name'    => 'QR Labels',
+                  'desc'    => 'Generate and reprint QR stickers permanently linked to each Roll Number.',
+                  'active'  => false,
+              ],
+              [
+                  'icon'    => 'bi-bar-chart-line',
+                  'color'   => '#ec4899',
+                  'bg'      => 'rgba(236,72,153,0.10)',
+                  'name'    => 'Production Reports',
+                  'desc'    => 'View production history per roll, process, worker, date range, and machine.',
+                  'active'  => false,
+              ],
+              [
+                  'icon'    => 'bi-people',
+                  'color'   => '#94a3b8',
+                  'bg'      => 'rgba(148,163,184,0.10)',
+                  'name'    => 'User Management',
+                  'desc'    => 'Add, disable, or update passwords for worker accounts.',
+                  'active'  => false,
+              ],
+          ];
+          foreach ($modules as $m):
+              $statusClass = $m['active'] ? 'erp-module-card--active' : 'erp-module-card--pending';
+          ?>
+          <div class="erp-module-card <?= $statusClass ?>" role="article">
+            <div class="erp-module-icon" style="background:<?= $m['bg'] ?>; color:<?= $m['color'] ?>;">
+              <i class="bi <?= $m['icon'] ?>"></i>
+            </div>
+            <div class="erp-module-info">
+              <div class="erp-module-name"><?= $m['name'] ?></div>
+              <div class="erp-module-desc"><?= $m['desc'] ?></div>
+            </div>
+            <?php if (!$m['active']): ?>
+              <span class="erp-module-status">Upcoming</span>
+            <?php else: ?>
+              <span class="erp-module-status erp-module-status--active">Active</span>
+            <?php endif; ?>
           </div>
+          <?php endforeach; ?>
         </div>
-      </div><!-- /upcoming modules -->
+      </div><!-- /erp-section -->
 
     </main><!-- /page-content -->
 
     <!-- Page Footer -->
-    <footer style="padding:16px 28px;border-top:1px solid #e2e8f0;background:#fff;text-align:center;">
-      <p style="font-size:0.75rem;color:#94a3b8;">
-        <?= APP_NAME ?> &nbsp;·&nbsp; v<?= APP_VERSION ?> &nbsp;·&nbsp; &copy; <?= date('Y') ?>
-      </p>
+    <footer class="page-footer">
+      <p><?= APP_NAME ?> &nbsp;·&nbsp; v<?= APP_VERSION ?> &nbsp;·&nbsp; &copy; <?= date('Y') ?></p>
     </footer>
 
   </div><!-- /main-wrapper -->

@@ -26,5 +26,16 @@ if (!isset($pageTitle)) $pageTitle = 'ProShell ERP';
 
   <!-- App Stylesheet -->
   <link rel="stylesheet" href="<?= BASE_URL ?>/public/assets/css/style.css">
+
+  <!--
+    Apply saved theme BEFORE first paint to eliminate the white flash.
+    Reads localStorage; defaults to 'light' if not set.
+  -->
+  <script>
+    (function () {
+      var theme = localStorage.getItem('proshell_theme') || 'light';
+      if (theme === 'dark') document.documentElement.classList.add('dark');
+    })();
+  </script>
 </head>
 <body>

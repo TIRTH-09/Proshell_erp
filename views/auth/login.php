@@ -3,6 +3,7 @@
  * ProShell ERP – Login Page
  *
  * Handles both GET (show form) and POST (via AuthController).
+ * v1.2.0 – Dark mode support; shows session-expired and concurrent-login messages.
  */
 
 require_once __DIR__ . '/../../config/config.php';
@@ -18,7 +19,17 @@ if (isLoggedIn()) {
 }
 
 $error   = '';
-$success = '';
+$info    = '';
+
+// Handle session-expiry redirect from requireLogin()
+$expiredParam = $_GET['expired'] ?? '';
+if ($expiredParam === 'session_expired') {
+    $info = 'Your session expired due to inactivity. Please sign in again.';
+} elseif ($expiredParam === 'session_superseded') {
+    $info = 'Your session was replaced by a newer login on another device.';
+} elseif ($expiredParam === 'session_not_found') {
+    $info = 'Your session is no longer active. Please sign in again.';
+}
 
 // Handle POST submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -50,6 +61,14 @@ $pageTitle = 'Login';
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="<?= BASE_URL ?>/public/assets/css/style.css">
+
+  <!-- Apply saved theme before first paint (no flash) -->
+  <script>
+    (function () {
+      var theme = localStorage.getItem('proshell_theme') || 'light';
+      if (theme === 'dark') document.documentElement.classList.add('dark');
+    })();
+  </script>
 </head>
 <body>
 
@@ -70,8 +89,15 @@ $pageTitle = 'Login';
       <h2 class="login-form-title">Welcome back</h2>
       <p class="login-form-sub">Sign in to your account to continue</p>
 
+      <?php if ($info): ?>
+      <div class="alert alert-info" data-auto-dismiss="8000">
+        <span class="alert-icon"><i class="bi bi-info-circle-fill"></i></span>
+        <span><?= e($info) ?></span>
+      </div>
+      <?php endif; ?>
+
       <?php if ($error): ?>
-      <div class="alert alert-error" data-auto-dismiss="5000">
+      <div class="alert alert-error" data-auto-dismiss="6000">
         <span class="alert-icon"><i class="bi bi-exclamation-circle-fill"></i></span>
         <span><?= e($error) ?></span>
       </div>
