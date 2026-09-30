@@ -87,56 +87,64 @@ $greeting = match(true) {
         </div>
       </div>
 
-      <!-- Production Modules Grid -->
+      <!-- Operational Modules Grid -->
       <div class="erp-section fade-in-up">
         <div class="erp-section-header">
           <span class="erp-section-title">
             <i class="bi bi-grid-3x3-gap"></i>
-            Production Tools
+            Modules
           </span>
-          <span class="erp-section-sub">Tools are activated as each module is completed</span>
+          <span class="erp-section-sub">Modules are activated as development is completed</span>
         </div>
 
         <div class="erp-modules-grid">
           <?php
-          $tools = [
+          $modules = [
               [
                   'icon'   => 'bi-upc-scan',
                   'color'  => '#f59e0b',
                   'bg'     => 'rgba(245,158,11,0.10)',
-                  'name'   => 'Scan QR Code',
-                  'desc'   => 'Scan a paper roll QR label to begin recording production for that roll.',
+                  'name'   => 'Paper Roll Registry',
+                  'desc'   => 'Register and manage incoming paper rolls — Roll Number, GSM, Deckle Size, BF, Weight, Color.',
                   'active' => false,
               ],
               [
-                  'icon'   => 'bi-clipboard2-plus',
+                  'icon'   => 'bi-archive',
+                  'color'  => '#10b981',
+                  'bg'     => 'rgba(16,185,129,0.10)',
+                  'name'   => 'Stock / Consumption',
+                  'desc'   => 'Track paper roll stock levels and consumption across production runs.',
+                  'active' => false,
+              ],
+              [
+                  'icon'   => 'bi-clipboard2-data',
                   'color'  => '#3b82f6',
                   'bg'     => 'rgba(59,130,246,0.10)',
-                  'name'   => 'Record Production',
-                  'desc'   => 'Log production activity — process step, product type, machine, and quantity.',
+                  'name'   => 'Product / Process Tracking',
+                  'desc'   => 'Record production activity — product type, process steps, machine, and worker per roll.',
                   'active' => false,
               ],
               [
-                  'icon'   => 'bi-clock-history',
+                  'icon'   => 'bi-qr-code',
                   'color'  => '#6366f1',
                   'bg'     => 'rgba(99,102,241,0.10)',
-                  'name'   => 'My Activity Log',
-                  'desc'   => 'Review your recent production entries and session history.',
+                  'name'   => 'QR Labels',
+                  'desc'   => 'Generate and reprint QR stickers permanently linked to each Roll Number.',
                   'active' => false,
               ],
           ];
-          foreach ($tools as $t):
-              $statusClass = $t['active'] ? 'erp-module-card--active' : 'erp-module-card--pending';
+          foreach ($modules as $m):
+              $statusClass = $m['active'] ? 'erp-module-card--active' : 'erp-module-card--pending';
           ?>
           <div class="erp-module-card <?= $statusClass ?>" role="article">
-            <div class="erp-module-icon" style="background:<?= $t['bg'] ?>; color:<?= $t['color'] ?>;">
-              <i class="bi <?= $t['icon'] ?>"></i>
+            <div class="erp-module-icon" style="background:<?= $m['bg'] ?>; color:<?= $m['color'] ?>;">
+              <i class="bi <?= $m['icon'] ?>"></i>
             </div>
             <div class="erp-module-info">
-              <div class="erp-module-name"><?= $t['name'] ?></div>
-              <div class="erp-module-desc"><?= $t['desc'] ?></div>
+              <div class="erp-module-name"><?= $m['name'] ?></div>
+              <div class="erp-module-desc"><?= $m['desc'] ?></div>
             </div>
-            <?php if (!$t['active']): ?>
+            <?php if (!$m['active']): ?>
               <span class="erp-module-status">Upcoming</span>
             <?php else: ?>
               <span class="erp-module-status erp-module-status--active">Active</span>
