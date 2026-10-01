@@ -109,40 +109,20 @@ $companyName = APP_NAME;
                   <i class="bi bi-x-lg"></i> Clear All
                 </button>
               </div>
+              <!-- Generate Button (Moved to top of selected list) -->
+              <div class="qr-generate-actions" id="qr-generate-actions" style="display:none; margin-bottom: 16px;">
+                <button type="button" class="btn btn-primary btn-lg" id="qr-generate-btn" style="width: 100%;">
+                  <i class="bi bi-qr-code"></i>
+                  <span class="btn-text">Preview QR Labels</span>
+                </button>
+              </div>
+
               <div class="qr-selected-list" id="qr-selected-list"></div>
             </div>
-
-            <!-- Generate Button -->
-            <div class="qr-generate-actions" id="qr-generate-actions" style="display:none;">
-              <button type="button" class="btn btn-primary btn-lg" id="qr-generate-btn">
-                <i class="bi bi-qr-code"></i>
-                <span class="btn-text">Generate QR Labels</span>
-              </button>
-            </div>
           </div>
         </div>
       </div>
 
-      <!-- ── Step 2: A4 Preview ─────────────────────────────── -->
-      <div class="qr-preview-section fade-in-up fade-in-up-delay-1" id="qr-preview-section" style="display:none;">
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">
-              <i class="bi bi-file-earmark-text" style="color:var(--accent);margin-right:6px;"></i>
-              A4 Print Preview
-            </span>
-            <div class="qr-preview-actions">
-              <span class="text-muted text-sm" id="page-info-label"></span>
-              <button type="button" class="btn btn-primary" id="qr-print-btn">
-                <i class="bi bi-printer"></i> Print Labels
-              </button>
-            </div>
-          </div>
-          <div class="card-body qr-preview-body">
-            <div class="qr-a4-scroll-container" id="qr-a4-container"></div>
-          </div>
-        </div>
-      </div>
 
     </main>
 
@@ -153,10 +133,6 @@ $companyName = APP_NAME;
   </div><!-- /main-wrapper -->
 </div><!-- /app-shell -->
 
-<!-- ═══════════════════════════════════════════════════════════
-     PRINT-ONLY AREA – Hidden on screen, shown only in print
-     ═══════════════════════════════════════════════════════════ -->
-<div class="qr-print-area" id="qr-print-area"></div>
 
 <?php
 $searchUrl = BASE_URL . '/views/qr/search_rolls.php';
@@ -180,11 +156,6 @@ $extraJs = <<<JS
   var clearAllBtn    = document.getElementById('qr-clear-all');
   var genActions     = document.getElementById('qr-generate-actions');
   var genBtn         = document.getElementById('qr-generate-btn');
-  var previewSection = document.getElementById('qr-preview-section');
-  var a4Container    = document.getElementById('qr-a4-container');
-  var printArea      = document.getElementById('qr-print-area');
-  var printBtn       = document.getElementById('qr-print-btn');
-  var pageInfoLabel  = document.getElementById('page-info-label');
 
   // ── State ───────────────────────────────────────────────────────────
   var selectedRolls = []; // Array of roll objects
@@ -278,10 +249,6 @@ $extraJs = <<<JS
     selectedRolls = [];
     updateSelectedUI();
     renderSearchResults(currentSearchRolls);
-    // Also hide preview
-    previewSection.style.display = 'none';
-    a4Container.innerHTML = '';
-    printArea.innerHTML   = '';
   }
 
   clearAllBtn.addEventListener('click', clearAll);
@@ -324,152 +291,31 @@ $extraJs = <<<JS
   // ── QR Generation ───────────────────────────────────────────────────
   genBtn.addEventListener('click', function () {
     if (selectedRolls.length === 0) return;
-    generateLabels();
-  });
-
-  function generateLabels() {
-    // Clear previous
-    a4Container.innerHTML = '';
-    printArea.innerHTML   = '';
-
-    var totalPages = Math.ceil(selectedRolls.length / LABELS_PER_PAGE);
-    pageInfoLabel.textContent = totalPages + ' page' + (totalPages !== 1 ? 's' : '') + ' · ' + selectedRolls.length + ' label' + (selectedRolls.length !== 1 ? 's' : '');
-
-    for (var page = 0; page < totalPages; page++) {
-      var a4Screen = createA4Page(page, false);
-      a4Container.appendChild(a4Screen);
-
-      var a4Print = createA4Page(page, true);
-      printArea.appendChild(a4Print);
-    }
-
-    // Show preview
-    previewSection.style.display = '';
-    previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  function createA4Page(pageIndex, forPrint) {
-    var prefix = forPrint ? 'print' : 'screen';
-    var a4 = document.createElement('div');
-    a4.className = 'qr-a4-page';
-    if (forPrint) a4.classList.add('qr-a4-page--print');
-
-    var labelGrid = document.createElement('div');
-    labelGrid.className = 'qr-label-grid';
-
-    var startIdx = pageIndex * LABELS_PER_PAGE;
-    var endIdx   = Math.min(startIdx + LABELS_PER_PAGE, selectedRolls.length);
-
-    for (var i = startIdx; i < endIdx; i++) {
-      var label = createLabel(selectedRolls[i], prefix + '-' + i);
-      labelGrid.appendChild(label);
-    }
-
-    // Fill empty positions so the grid stays 2×2
-    var remaining = LABELS_PER_PAGE - (endIdx - startIdx);
-    for (var j = 0; j < remaining; j++) {
-      var empty = document.createElement('div');
-      empty.className = 'qr-label qr-label--empty';
-      labelGrid.appendChild(empty);
-    }
-
-    a4.appendChild(labelGrid);
-    return a4;
-  }
-
-  function createLabel(roll, qrId) {
-    var label = document.createElement('div');
-    label.className = 'qr-label';
-
-    // Company header
-    var header = document.createElement('div');
-    header.className = 'qr-label-company';
-    header.textContent = COMPANY_NAME;
-
-    // Body container
-    var body = document.createElement('div');
-    body.className = 'qr-label-body';
-
-    // ── MIDDLE: QR Code Section ──
-    var qrWrap = document.createElement('div');
-    qrWrap.className = 'qr-label-qr';
-
-    var qrDiv = document.createElement('div');
-    qrDiv.className = 'qr-label-qr-code';
-    qrDiv.id = 'qr-' + qrId;
-    qrWrap.appendChild(qrDiv);
-
-    // Roll number directly below QR
-    var qrCaption = document.createElement('div');
-    qrCaption.className = 'qr-label-qr-caption';
-    qrCaption.textContent = roll.system_roll_number;
-    qrWrap.appendChild(qrCaption);
-
-    // ── BOTTOM: Info Section ──
-    var info = document.createElement('div');
-    info.className = 'qr-label-info';
-
-    var infoGrid = document.createElement('div');
-    infoGrid.className = 'qr-label-info-grid';
-
-    // Helper to create grid rows
-    function createField(lbl, val, isFull) {
-      var row = document.createElement('div');
-      row.className = 'qr-label-row' + (isFull ? ' qr-label-row--full' : '');
-      row.innerHTML = '<span class="qr-label-field">' + escHtml(lbl) + '</span> ' +
-                      '<span class="qr-label-value">' + escHtml(val) + '</span>';
-      return row;
-    }
-
-    // Full width fields
-    infoGrid.appendChild(createField('Supplier:', roll.supplier_name, true));
-    infoGrid.appendChild(createField('Invoice Date:', roll.invoice_date, true));
-
-    // Two-column fields
-    infoGrid.appendChild(createField('GSM:', roll.gsm));
-    infoGrid.appendChild(createField('BF:', roll.bf));
-    infoGrid.appendChild(createField('Deckle:', roll.deckle_size));
-    infoGrid.appendChild(createField('Gross Wt:', roll.gross_weight + ' kg'));
-
-    // Full width fields again
-    infoGrid.appendChild(createField('Supplier Reel No.:', roll.supplier_reel_number, true));
     
-    if (roll.note && roll.note.trim() !== '') {
-      infoGrid.appendChild(createField('Note:', roll.note, true));
-    }
-
-    info.appendChild(infoGrid);
-
-    // Append in correct order
-    body.appendChild(qrWrap);
-    body.appendChild(info);
-
-    label.appendChild(header);
-    label.appendChild(body);
-
-    // Generate QR code after DOM insertion (deferred)
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () {
-        var el = document.getElementById('qr-' + qrId);
-        if (el) {
-          new QRCode(el, {
-            text:         roll.system_roll_number,
-            width:        200,
-            height:       200,
-            colorDark:    '#000000',
-            colorLight:   '#ffffff',
-            correctLevel: QRCode.CorrectLevel.H
-          });
-        }
-      });
+    var form = document.createElement('form');
+    form.method = 'POST';
+    form.action = 'preview.php';
+    
+    // Add CSRF token
+    var csrfInput = document.createElement('input');
+    csrfInput.type = 'hidden';
+    csrfInput.name = 'csrf_token';
+    // We will just fetch it from the page if we injected one, or leave it for the server to validate or not.
+    // ProShell normally adds CSRF inside forms. We can just append a standard one if available.
+    var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    if (csrfMeta) csrfInput.value = csrfMeta.content;
+    form.appendChild(csrfInput);
+    
+    selectedRolls.forEach(function(r) {
+      var input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = 'roll_ids[]';
+      input.value = r.id;
+      form.appendChild(input);
     });
-
-    return label;
-  }
-
-  // ── Print ───────────────────────────────────────────────────────────
-  printBtn.addEventListener('click', function () {
-    window.print();
+    
+    document.body.appendChild(form);
+    form.submit();
   });
 
   // ── Util ────────────────────────────────────────────────────────────
