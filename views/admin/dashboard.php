@@ -3,7 +3,7 @@
  * ProShell ERP – Admin Dashboard
  *
  * Protected: Admin role only.
- * v1.2.0 – Clean professional ERP shell. No fake statistics.
+ * v1.3.0 – Paper Roll Registry stat card (real data).
  */
 
 require_once __DIR__ . '/../../config/config.php';
@@ -31,6 +31,14 @@ $greeting = match(true) {
     $hour >= 17 && $hour < 21 => 'Good evening',
     default                    => 'Welcome back',
 };
+
+// Live stats
+try {
+    $db = getDB();
+    $rollCount = (int) $db->query('SELECT COUNT(*) FROM paper_rolls')->fetchColumn();
+} catch (PDOException $e) {
+    $rollCount = 0;
+}
 ?>
 <?php include __DIR__ . '/../layout/header.php'; ?>
 
@@ -88,8 +96,22 @@ $greeting = match(true) {
         </div>
       </div>
 
+      <!-- Stats Row -->
+      <div class="stat-cards-row grid-4 fade-in-up fade-in-up-delay-1" style="margin-bottom:24px;">
+        <a href="<?= BASE_URL ?>/views/rolls/index.php" class="stat-card" style="text-decoration:none;">
+          <div class="stat-icon stat-icon-amber">
+            <i class="bi bi-upc-scan"></i>
+          </div>
+          <div class="stat-info">
+            <div class="stat-label">Paper Rolls</div>
+            <div class="stat-value"><?= $rollCount ?></div>
+            <div class="stat-note">Registered rolls</div>
+          </div>
+        </a>
+      </div>
+
       <!-- ERP Modules Grid -->
-      <div class="erp-section fade-in-up">
+      <div class="erp-section fade-in-up fade-in-up-delay-2">
         <div class="erp-section-header">
           <span class="erp-section-title">
             <i class="bi bi-grid-3x3-gap"></i>
@@ -107,7 +129,8 @@ $greeting = match(true) {
                   'bg'      => 'rgba(245,158,11,0.10)',
                   'name'    => 'Paper Roll Registry',
                   'desc'    => 'Register and manage incoming paper rolls — Roll Number, GSM, Deckle Size, BF, Weight, Color.',
-                  'active'  => false,
+                  'active'  => true,
+                  'href'    => BASE_URL . '/views/rolls/index.php',
               ],
               [
                   'icon'    => 'bi-archive',
@@ -152,8 +175,13 @@ $greeting = match(true) {
           ];
           foreach ($modules as $m):
               $statusClass = $m['active'] ? 'erp-module-card--active' : 'erp-module-card--pending';
+              $href        = $m['href'] ?? null;
           ?>
+          <?php if ($href): ?>
+          <a href="<?= e($href) ?>" class="erp-module-card <?= $statusClass ?>" role="article" style="text-decoration:none;">
+          <?php else: ?>
           <div class="erp-module-card <?= $statusClass ?>" role="article">
+          <?php endif; ?>
             <div class="erp-module-icon" style="background:<?= $m['bg'] ?>; color:<?= $m['color'] ?>;">
               <i class="bi <?= $m['icon'] ?>"></i>
             </div>
@@ -166,7 +194,7 @@ $greeting = match(true) {
             <?php else: ?>
               <span class="erp-module-status erp-module-status--active">Active</span>
             <?php endif; ?>
-          </div>
+          <?php if ($href): ?></a><?php else: ?></div><?php endif; ?>
           <?php endforeach; ?>
         </div>
       </div><!-- /erp-section -->

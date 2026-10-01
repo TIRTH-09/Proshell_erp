@@ -69,10 +69,10 @@ function navItem(string $href, string $icon, string $label, string $page, bool $
     <?php navItem(BASE_URL . '/views/admin/dashboard.php', 'bi-speedometer2', 'Dashboard', 'dashboard'); ?>
 
     <div class="nav-section-label">Modules</div>
-    <?php navItem('#', 'bi-upc-scan',       'Paper Roll Registry',       'rolls',    true, 'Soon'); ?>
+    <?php navItem(BASE_URL . '/views/rolls/index.php', 'bi-upc-scan', 'Paper Roll Registry', 'rolls'); ?>
     <?php navItem('#', 'bi-archive',         'Stock / Consumption',       'stock',    true, 'Soon'); ?>
     <?php navItem('#', 'bi-clipboard2-data', 'Product / Process Tracking','records',  true, 'Soon'); ?>
-    <?php navItem('#', 'bi-qr-code',         'QR Labels',                 'qr',       true, 'Soon'); ?>
+    <?php navItem(BASE_URL . '/views/qr/index.php', 'bi-qr-code', 'QR Labels', 'qr'); ?>
 
     <div class="nav-section-label">Administration</div>
     <?php navItem('#', 'bi-bar-chart-line',  'Production Reports',        'reports',  true, 'Soon'); ?>
@@ -84,10 +84,10 @@ function navItem(string $href, string $icon, string $label, string $page, bool $
     <?php navItem(BASE_URL . '/views/worker/dashboard.php', 'bi-speedometer2', 'Dashboard', 'dashboard'); ?>
 
     <div class="nav-section-label">Modules</div>
-    <?php navItem('#', 'bi-upc-scan',       'Paper Roll Registry',       'rolls',    true, 'Soon'); ?>
+    <?php navItem(BASE_URL . '/views/rolls/index.php', 'bi-upc-scan', 'Paper Roll Registry', 'rolls'); ?>
     <?php navItem('#', 'bi-archive',         'Stock / Consumption',       'stock',    true, 'Soon'); ?>
     <?php navItem('#', 'bi-clipboard2-data', 'Product / Process Tracking','records',  true, 'Soon'); ?>
-    <?php navItem('#', 'bi-qr-code',         'QR Labels',                 'qr',       true, 'Soon'); ?>
+    <?php navItem(BASE_URL . '/views/qr/index.php', 'bi-qr-code', 'QR Labels', 'qr'); ?>
     <?php endif; ?>
 
   </nav>
