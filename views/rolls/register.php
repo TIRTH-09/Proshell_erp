@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * ProShell ERP – Register New Paper Roll
  *
@@ -61,7 +61,7 @@ function generateSystemRollNumber(PDO $db, string $today = ''): string
         "SELECT MAX(CAST(SUBSTRING_INDEX(system_roll_number, '-', -1) AS UNSIGNED)) AS max_seq
          FROM   paper_rolls
          WHERE  system_roll_number LIKE :prefix
-         LOCK IN SHARE MODE"
+         FOR UPDATE"
     );
     $stmt->execute([':prefix' => $prefix . '%']);
     $row    = $stmt->fetch();

@@ -154,7 +154,8 @@ try {
                   'bg'     => 'rgba(99,102,241,0.10)',
                   'name'   => 'QR Labels',
                   'desc'   => 'Generate and reprint QR stickers permanently linked to each Roll Number.',
-                  'active' => false,
+                  'active' => true,
+                  'href'   => BASE_URL . '/views/qr/index.php',
               ],
           ];
           foreach ($modules as $m):
