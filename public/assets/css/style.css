@@ -2253,66 +2253,23 @@ html.dark .qr-a4-page {
   flex-shrink: 0;
 }
 
-/* Label body: info left + QR right */
+/* Label body: vertical layout */
 .qr-label-body {
   display: flex;
-  flex: 1;
-  padding: 3mm;
-  gap: 2mm;
-  align-items: stretch;
-}
-
-/* Left: information */
-.qr-label-info {
-  flex: 1;
-  display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 0.8mm;
-  min-width: 0;
+  flex: 1;
+  padding: 4mm;
+  gap: 4mm;
+  align-items: center;
 }
 
-.qr-label-row {
-  display: flex;
-  gap: 1.5mm;
-  align-items: baseline;
-  line-height: 1.35;
-}
-
-.qr-label-row--bold .qr-label-value {
-  font-weight: 800;
-  color: #0f172a;
-  font-size: 8.5pt;
-}
-
-.qr-label-field {
-  font-size: 6.5pt;
-  font-weight: 600;
-  color: #6b7280;
-  white-space: nowrap;
-  min-width: 0;
-  font-family: 'Inter', sans-serif;
-}
-
-.qr-label-value {
-  font-size: 7.5pt;
-  font-weight: 600;
-  color: #111827;
-  font-family: 'Inter', sans-serif;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Right: QR */
+/* Middle: QR */
 .qr-label-qr {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 60mm;
-  padding: 1mm;
 }
 
 .qr-label-qr-code {
@@ -2332,12 +2289,54 @@ html.dark .qr-a4-page {
 
 .qr-label-qr-caption {
   font-family: 'Courier New', Courier, monospace;
-  font-size: 7.5pt;
+  font-size: 10pt;
   font-weight: 800;
-  color: #1e293b;
+  color: #111827;
   text-align: center;
-  margin-top: 1.5mm;
+  margin-top: 2mm;
   letter-spacing: 0.5px;
+}
+
+/* Bottom: information */
+.qr-label-info {
+  width: 100%;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 3mm;
+}
+
+.qr-label-info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5mm 3mm;
+}
+
+.qr-label-row {
+  display: flex;
+  gap: 1.5mm;
+  align-items: baseline;
+  line-height: 1.35;
+}
+
+.qr-label-row--full {
+  grid-column: 1 / -1;
+}
+
+.qr-label-field {
+  font-size: 7.5pt;
+  font-weight: 600;
+  color: #6b7280;
+  white-space: nowrap;
+  font-family: 'Inter', sans-serif;
+}
+
+.qr-label-value {
+  font-size: 8.5pt;
+  font-weight: 700;
+  color: #111827;
+  font-family: 'Inter', sans-serif;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ── Print-only A4 page (hidden on screen) ─────────────────── */

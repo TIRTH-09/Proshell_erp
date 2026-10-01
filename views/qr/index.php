@@ -189,6 +189,7 @@ $extraJs = <<<JS
   // ── State ───────────────────────────────────────────────────────────
   var selectedRolls = []; // Array of roll objects
   var searchTimer   = null;
+  var currentSearchRolls = []; // Authoritative state for current search list
 
   // ── Search ──────────────────────────────────────────────────────────
   // Load ALL rolls immediately on page init
@@ -204,6 +205,7 @@ $extraJs = <<<JS
     fetch(SEARCH_URL + '?q=' + encodeURIComponent(q))
       .then(function (r) { return r.json(); })
       .then(function (data) {
+        currentSearchRolls = data;
         renderSearchResults(data);
       })
       .catch(function (err) {
@@ -250,7 +252,6 @@ $extraJs = <<<JS
         item.querySelector('.qr-add-btn').addEventListener('click', function (e) {
           e.stopPropagation();
           addRoll(roll);
-          renderSearchResults(rolls);
         });
       }
 
@@ -264,16 +265,19 @@ $extraJs = <<<JS
     // Allow same roll to be selected multiple times for multi-label printing
     selectedRolls.push(JSON.parse(JSON.stringify(roll)));
     updateSelectedUI();
+    renderSearchResults(currentSearchRolls);
   }
 
   function removeRoll(index) {
     selectedRolls.splice(index, 1);
     updateSelectedUI();
+    renderSearchResults(currentSearchRolls);
   }
 
   function clearAll() {
     selectedRolls = [];
     updateSelectedUI();
+    renderSearchResults(currentSearchRolls);
     // Also hide preview
     previewSection.style.display = 'none';
     a4Container.innerHTML = '';
@@ -382,56 +386,63 @@ $extraJs = <<<JS
     header.className = 'qr-label-company';
     header.textContent = COMPANY_NAME;
 
-    // Body: info + QR
+    // Body container
     var body = document.createElement('div');
     body.className = 'qr-label-body';
 
-    // Left: information
-    var info = document.createElement('div');
-    info.className = 'qr-label-info';
-
-    var fields = [
-      { label: 'Roll Number',       value: roll.system_roll_number, bold: true },
-      { label: 'Supplier',          value: roll.supplier_name },
-      { label: 'Invoice Date',      value: roll.invoice_date },
-      { label: 'GSM',               value: roll.gsm },
-      { label: 'BF',                value: roll.bf },
-      { label: 'Deckle',            value: roll.deckle_size },
-      { label: 'Gross Weight',      value: roll.gross_weight + ' kg' },
-      { label: 'Supplier Reel No.', value: roll.supplier_reel_number }
-    ];
-
-    // Add note if present
-    if (roll.note && roll.note.trim() !== '') {
-      fields.push({ label: 'Note', value: roll.note });
-    }
-
-    fields.forEach(function (f) {
-      var row = document.createElement('div');
-      row.className = 'qr-label-row' + (f.bold ? ' qr-label-row--bold' : '');
-      row.innerHTML = '<span class="qr-label-field">' + escHtml(f.label) + '</span>' +
-                      '<span class="qr-label-value">' + escHtml(f.value) + '</span>';
-      info.appendChild(row);
-    });
-
-    // Right: QR code
+    // ── MIDDLE: QR Code Section ──
     var qrWrap = document.createElement('div');
     qrWrap.className = 'qr-label-qr';
 
     var qrDiv = document.createElement('div');
     qrDiv.className = 'qr-label-qr-code';
     qrDiv.id = 'qr-' + qrId;
-
     qrWrap.appendChild(qrDiv);
 
-    // Roll number below QR for extra readability
+    // Roll number directly below QR
     var qrCaption = document.createElement('div');
     qrCaption.className = 'qr-label-qr-caption';
     qrCaption.textContent = roll.system_roll_number;
     qrWrap.appendChild(qrCaption);
 
-    body.appendChild(info);
+    // ── BOTTOM: Info Section ──
+    var info = document.createElement('div');
+    info.className = 'qr-label-info';
+
+    var infoGrid = document.createElement('div');
+    infoGrid.className = 'qr-label-info-grid';
+
+    // Helper to create grid rows
+    function createField(lbl, val, isFull) {
+      var row = document.createElement('div');
+      row.className = 'qr-label-row' + (isFull ? ' qr-label-row--full' : '');
+      row.innerHTML = '<span class="qr-label-field">' + escHtml(lbl) + '</span> ' +
+                      '<span class="qr-label-value">' + escHtml(val) + '</span>';
+      return row;
+    }
+
+    // Full width fields
+    infoGrid.appendChild(createField('Supplier:', roll.supplier_name, true));
+    infoGrid.appendChild(createField('Invoice Date:', roll.invoice_date, true));
+
+    // Two-column fields
+    infoGrid.appendChild(createField('GSM:', roll.gsm));
+    infoGrid.appendChild(createField('BF:', roll.bf));
+    infoGrid.appendChild(createField('Deckle:', roll.deckle_size));
+    infoGrid.appendChild(createField('Gross Wt:', roll.gross_weight + ' kg'));
+
+    // Full width fields again
+    infoGrid.appendChild(createField('Supplier Reel No.:', roll.supplier_reel_number, true));
+    
+    if (roll.note && roll.note.trim() !== '') {
+      infoGrid.appendChild(createField('Note:', roll.note, true));
+    }
+
+    info.appendChild(infoGrid);
+
+    // Append in correct order
     body.appendChild(qrWrap);
+    body.appendChild(info);
 
     label.appendChild(header);
     label.appendChild(body);
