@@ -134,11 +134,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $db->prepare(
                 "INSERT INTO paper_rolls
                      (system_roll_number, supplier_name, invoice_date,
-                      gsm, bf, deckle_size, gross_weight,
+                      gsm, bf, deckle_size, gross_weight, current_remaining_weight, stock_status,
                       supplier_reel_number, note)
                  VALUES
                      (:srn, :supplier, :inv_date,
-                      :gsm, :bf, :deckle, :gross_wt,
+                      :gsm, :bf, :deckle, :gross_wt, :curr_wt, 'AVAILABLE',
                       :reel_no, :note)"
             );
             $stmt->execute([
@@ -149,6 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':bf'       => (float)$formData['bf'],
                 ':deckle'   => $formData['deckle_size'],
                 ':gross_wt' => (float)$formData['gross_weight'],
+                ':curr_wt'  => (float)$formData['gross_weight'],
                 ':reel_no'  => $formData['supplier_reel_number'],
                 ':note'     => $formData['note'] !== '' ? $formData['note'] : null,
             ]);

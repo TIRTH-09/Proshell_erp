@@ -138,7 +138,8 @@ try {
                   'bg'     => 'rgba(16,185,129,0.10)',
                   'name'   => 'Stock / Consumption',
                   'desc'   => 'Track paper roll stock levels and consumption across production runs.',
-                  'active' => false,
+                  'active' => true,
+                  'href'   => BASE_URL . '/views/stock/index.php',
               ],
               [
                   'icon'   => 'bi-clipboard2-data',

@@ -211,7 +211,7 @@ function checkExistingActiveSession(int $userId): array
     try {
         $db   = getDB();
         $stmt = $db->prepare(
-            'SELECT session_token, last_activity
+            'SELECT session_token, TIMESTAMPDIFF(SECOND, last_activity, NOW()) AS age_seconds
              FROM   user_sessions
              WHERE  user_id = :uid
              LIMIT  1'
@@ -223,9 +223,8 @@ function checkExistingActiveSession(int $userId): array
             return ['has_active' => false];
         }
 
-        // Check inactivity timeout
-        $lastActivity = strtotime($row['last_activity']);
-        if ((time() - $lastActivity) > SESSION_INACTIVITY_TIMEOUT) {
+        // Check inactivity timeout (using MySQL time to avoid timezone mismatch)
+        if ($row['age_seconds'] > SESSION_INACTIVITY_TIMEOUT) {
             // Stale – clean it up and allow new login
             $del = $db->prepare('DELETE FROM user_sessions WHERE user_id = :uid');
             $del->execute([':uid' => $userId]);
@@ -287,7 +286,7 @@ function validateAndTouchActiveSession(int $userId, string $rawToken): array
 
         // Fetch the current DB record
         $stmt = $db->prepare(
-            'SELECT session_token, last_activity
+            'SELECT session_token, TIMESTAMPDIFF(SECOND, last_activity, NOW()) AS age_seconds
              FROM   user_sessions
              WHERE  user_id = :uid
              LIMIT  1'
@@ -304,16 +303,15 @@ function validateAndTouchActiveSession(int $userId, string $rawToken): array
             return ['valid' => false, 'reason' => 'session_superseded'];
         }
 
-        // Check inactivity timeout
-        $lastActivity = strtotime($row['last_activity']);
-        if ((time() - $lastActivity) > SESSION_INACTIVITY_TIMEOUT) {
+        // Check inactivity timeout (using MySQL time to avoid timezone mismatch)
+        if ($row['age_seconds'] > SESSION_INACTIVITY_TIMEOUT) {
             $del = $db->prepare('DELETE FROM user_sessions WHERE user_id = :uid');
             $del->execute([':uid' => $userId]);
             return ['valid' => false, 'reason' => 'session_expired'];
         }
 
         // Session is valid – touch last_activity (rate-limited to every 60s to reduce writes)
-        if ((time() - $lastActivity) > 60) {
+        if ($row['age_seconds'] > 60) {
             $upd = $db->prepare(
                 'UPDATE user_sessions
                  SET    last_activity = NOW()

@@ -66,6 +66,19 @@ $companyName = APP_NAME;
 
     <main class="page-content" id="main-content">
 
+      <!-- ── Sticky Action Bar ───────────────────────────────── -->
+      <div id="qr-generate-actions" style="display:none; position: sticky; top: calc(var(--header-height, 70px) + 24px); z-index: 90; margin-bottom: 24px;">
+        <div style="background: var(--color-surface, #fff); border: 1px solid var(--color-border, #e2e8f0); border-radius: 8px; padding: 12px 20px; box-shadow: var(--shadow-md, 0 4px 6px -1px rgba(0,0,0,0.1)); display: flex; align-items: center; justify-content: space-between;">
+          <div style="font-weight: 600; font-size: 1.1rem; color: var(--text-main, #1e293b);">
+            Selected Rolls: <span id="sticky-selected-count">0</span>
+          </div>
+          <button type="button" class="btn btn-primary" id="qr-generate-btn">
+            <i class="bi bi-qr-code"></i>
+            <span class="btn-text">Preview QR Labels</span>
+          </button>
+        </div>
+      </div>
+
       <!-- ── Step 1: Search & Select Rolls ──────────────────── -->
       <div class="qr-search-section fade-in-up">
         <div class="card">
@@ -109,13 +122,7 @@ $companyName = APP_NAME;
                   <i class="bi bi-x-lg"></i> Clear All
                 </button>
               </div>
-              <!-- Generate Button (Moved to top of selected list) -->
-              <div class="qr-generate-actions" id="qr-generate-actions" style="display:none; margin-bottom: 16px;">
-                <button type="button" class="btn btn-primary btn-lg" id="qr-generate-btn" style="width: 100%;">
-                  <i class="bi bi-qr-code"></i>
-                  <span class="btn-text">Preview QR Labels</span>
-                </button>
-              </div>
+              <!-- Generate Button moved to Sticky Action Bar -->
 
               <div class="qr-selected-list" id="qr-selected-list"></div>
             </div>
@@ -153,6 +160,7 @@ $extraJs = <<<JS
   var selectedPanel  = document.getElementById('qr-selected-rolls');
   var selectedList   = document.getElementById('qr-selected-list');
   var selectedBadge  = document.getElementById('selected-count-badge');
+  var stickySelectedCount = document.getElementById('sticky-selected-count');
   var clearAllBtn    = document.getElementById('qr-clear-all');
   var genActions     = document.getElementById('qr-generate-actions');
   var genBtn         = document.getElementById('qr-generate-btn');
@@ -256,6 +264,9 @@ $extraJs = <<<JS
   function updateSelectedUI() {
     var count = selectedRolls.length;
     selectedBadge.textContent = count + ' roll' + (count !== 1 ? 's' : '') + ' selected';
+    if (stickySelectedCount) {
+      stickySelectedCount.textContent = count;
+    }
 
     if (count === 0) {
       selectedPanel.style.display = 'none';

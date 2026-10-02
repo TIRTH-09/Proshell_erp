@@ -141,6 +141,15 @@ CREATE TABLE IF NOT EXISTS `paper_rolls` (
                                 COMMENT 'Width / deckle of the roll.',
     `gross_weight`          DECIMAL(10,2)   NOT NULL
                                 COMMENT 'Original gross weight in kg. Must be > 0.',
+    `current_remaining_weight` DECIMAL(10,2) NOT NULL DEFAULT 0
+                                COMMENT 'Current available weight in kg.',
+    `stock_status`          ENUM('AVAILABLE','PARTIALLY USED','FULLY CONSUMED') NOT NULL DEFAULT 'AVAILABLE',
+    `core_weight`           DECIMAL(10,2)   NULL
+                                COMMENT 'Core weight, set at full consumption',
+    `actual_paper_weight`   DECIMAL(10,2)   NULL
+                                COMMENT 'Calculated: gross_weight - core_weight',
+    `consumed_at`           TIMESTAMP       NULL
+                                COMMENT 'Timestamp when fully consumed',
     `supplier_reel_number`  VARCHAR(100)    NOT NULL
                                 COMMENT 'Vendor reel/roll identifier. Not the system number.',
     `note`                  TEXT                    NULL
@@ -156,14 +165,36 @@ CREATE TABLE IF NOT EXISTS `paper_rolls` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Paper Roll Registry – one row per incoming paper roll.';
 
+-- ─── Stock Transactions ──────────────────────────────────────────────────────────
+-- Module: Stock / Consumption
+--
+-- Tracks all consumption history for paper rolls.
+-- ─────────────────────────────────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS `stock_transactions` (
+    `id`                        INT(11)         NOT NULL AUTO_INCREMENT,
+    `paper_roll_id`             INT(11)         NOT NULL,
+    `previous_remaining_weight` DECIMAL(10,2)   NOT NULL,
+    `remaining_weight_after`    DECIMAL(10,2)   NOT NULL,
+    `calculated_weight_change`  DECIMAL(10,2)   NOT NULL,
+    `transaction_type`          ENUM('PARTIAL_CONSUMPTION','FINAL_CONSUMPTION') NOT NULL,
+    `core_weight`               DECIMAL(10,2)   NULL,
+    `recorded_by`               INT(11)         NOT NULL,
+    `created_at`                TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    CONSTRAINT `fk_stock_paper_roll` FOREIGN KEY (`paper_roll_id`) REFERENCES `paper_rolls` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_stock_recorded_by` FOREIGN KEY (`recorded_by`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='History of paper roll stock consumption';
+
 -- ─── Schema complete ──────────────────────────────────────────────────────────
 -- Tables in this version:
 --   • users              (authentication)
 --   • user_sessions      (concurrent-login protection)
 --   • paper_rolls        (Paper Roll Registry module)
+--   • stock_transactions (Stock / Consumption module)
 --
 -- Future tables (each added in its own task):
---   • stock_transactions   (Stock / Consumption module)
 --   • production_records   (Product / Process Tracking module)
 --   • qr_labels            (QR Label module)
 -- ─────────────────────────────────────────────────────────────────────────────
