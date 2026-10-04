@@ -223,3 +223,10 @@ CREATE TABLE IF NOT EXISTS `product_process_records` (
     CONSTRAINT `fk_ppr_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE,
     CONSTRAINT `fk_ppr_worker` FOREIGN KEY (`worker_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+ALTER TABLE products 
+ADD COLUMN status ENUM('ACTIVE', 'COMPLETED') NOT NULL DEFAULT 'ACTIVE' AFTER note, 
+ADD COLUMN completed_at TIMESTAMP NULL AFTER status, 
+ADD COLUMN completed_by INT(11) NULL AFTER completed_at;
+
+ALTER TABLE products 
+ADD CONSTRAINT fk_prod_completed_by FOREIGN KEY (completed_by) REFERENCES users(id) ON DELETE SET NULL;

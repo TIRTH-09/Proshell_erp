@@ -116,6 +116,7 @@ try {
                         FROM product_process_records r 
                         JOIN products p ON r.product_id = p.id 
                         JOIN users u ON r.worker_id = u.id 
+                        WHERE p.status = 'ACTIVE'
                         ORDER BY r.recorded_at DESC LIMIT 1";
       $latestProc = null;
       try {
@@ -130,9 +131,10 @@ try {
         </div>
         <div class="card-body" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 15px;">
           <div>
-            <strong style="font-size: 1.1rem; color: var(--accent);"><?= e($latestProc['product_number']) ?></strong>
-            <span style="margin-left: 8px; font-weight: 600; color: var(--text-main);"><?= e($latestProc['product_name']) ?></span>
-            <span class="badge badge-outline" style="margin-left: 8px;"><?= e($latestProc['product_type']) ?></span>
+            <strong style="font-size: 1.25rem; color: var(--text-main); display: block; margin-bottom: 4px;"><?= e($latestProc['product_name']) ?></strong>
+            <span style="font-weight: 600; color: var(--accent);"><?= e($latestProc['product_number']) ?></span>
+            <span class="text-muted" style="margin: 0 6px;">&bull;</span>
+            <span style="color: var(--text-muted); font-size: 0.9rem;"><?= e($latestProc['product_type']) ?></span>
           </div>
           <div style="font-size: 0.95rem;">
             <span style="color: var(--text-muted);">Latest Process:</span>

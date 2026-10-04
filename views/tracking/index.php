@@ -48,6 +48,7 @@ $sql = "SELECT p.*,
         (SELECT u.full_name FROM product_process_records r JOIN users u ON r.worker_id = u.id WHERE r.product_id = p.id ORDER BY r.recorded_at DESC LIMIT 1) as latest_worker,
         (SELECT recorded_at FROM product_process_records WHERE product_id = p.id ORDER BY recorded_at DESC LIMIT 1) as last_activity
         FROM products p
+        WHERE p.status = 'ACTIVE'
         ORDER BY p.id DESC
         LIMIT 50";
 $recentProducts = $db->query($sql)->fetchAll();
@@ -67,6 +68,8 @@ if (!empty($prodIds)) {
 }
 ?>
 <?php include __DIR__ . '/../layout/header.php'; ?>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 
 <div class="app-shell">
   <?php include __DIR__ . '/../layout/sidebar.php'; ?>
@@ -109,7 +112,7 @@ if (!empty($prodIds)) {
             <p class="text-muted" style="margin-top:0; margin-bottom: 20px; font-size: 0.95rem;">Scan a Product QR or enter the Product Number manually.</p>
             
             <div style="display: flex; gap: 15px; flex-wrap: wrap; align-items: stretch;">
-              <button type="button" class="btn btn-outline" style="padding: 12px 20px; white-space: nowrap; flex: 1; justify-content: center;">
+              <button type="button" id="start-scanner-btn" class="btn btn-outline" style="padding: 12px 20px; white-space: nowrap; flex: 1; justify-content: center;">
                 <i class="bi bi-qr-code-scan"></i> Scan Product QR
               </button>
               
@@ -124,6 +127,9 @@ if (!empty($prodIds)) {
               </div>
             </div>
           </form>
+
+          <div id="scanner-error" class="alert alert-error" style="display: none; margin-top: 15px; font-size: 0.9rem;"></div>
+          <div id="qr-reader" style="display: none; width: 100%; max-width: 500px; margin: 20px auto 0 auto; border: 2px solid var(--border-color); border-radius: 8px; overflow: hidden; background: #000;"></div>
         </div>
       </div>
 
@@ -151,10 +157,11 @@ if (!empty($prodIds)) {
                   <div class="tracker-header" style="background: rgba(0,0,0,0.02); padding: 12px 16px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                     <div>
                       <a href="record.php?id=<?= $p['id'] ?>" style="text-decoration: none;">
-                        <strong style="color: var(--accent); font-size: 1.1rem;"><?= e($p['product_number']) ?></strong>
+                        <strong style="color: var(--text-main); font-size: 1.25rem; display: block; margin-bottom: 4px;"><?= e($p['product_name']) ?></strong>
                       </a>
-                      <span style="margin-left: 10px; font-weight: 600; color: var(--text-main);"><?= e($p['product_name']) ?></span>
-                      <span class="badge badge-outline" style="margin-left: 10px;"><?= e($p['product_type']) ?></span>
+                      <span style="font-weight: 600; color: var(--accent);"><?= e($p['product_number']) ?></span>
+                      <span class="text-muted" style="margin: 0 6px;">&bull;</span>
+                      <span style="color: var(--text-muted); font-size: 0.9rem;"><?= e($p['product_type']) ?></span>
                     </div>
                     <div style="font-size: 0.85rem; color: var(--text-muted);">
                       <?php if ($p['latest_process']): ?>
@@ -178,20 +185,20 @@ if (!empty($prodIds)) {
                           $icon = $isRecorded ? 'bi-check-circle-fill' : 'bi-circle';
                           if ($isLatest) $icon = 'bi-check-circle-fill shadow-glow';
                         ?>
-                        <div style="text-align: center; flex: 1; position: relative;">
+                        <div style="text-align: center; flex: 1; position: relative; display: flex; flex-direction: column; align-items: center;">
                           <!-- Connecting line -->
                           <?php if ($idx < count($processesList) - 1): ?>
-                            <div style="position: absolute; top: 10px; left: 50%; width: 100%; height: 2px; background: #e2e8f0; z-index: 1;"></div>
+                            <div style="position: absolute; top: 12px; left: 50%; width: 100%; height: 2px; background: #e2e8f0; z-index: 1;"></div>
                             <?php if ($isRecorded && isset($myProcs[$processesList[$idx+1]])): ?>
-                              <div style="position: absolute; top: 10px; left: 50%; width: 100%; height: 2px; background: #10b981; z-index: 2;"></div>
+                              <div style="position: absolute; top: 12px; left: 50%; width: 100%; height: 2px; background: #10b981; z-index: 2;"></div>
                             <?php endif; ?>
                           <?php endif; ?>
                           
                           <!-- Node -->
-                          <div style="position: relative; z-index: 3; background: var(--bg-surface); display: inline-block; padding: 0 5px;">
+                          <div style="position: relative; z-index: 3; background: var(--bg-surface); display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0;">
                             <i class="bi <?= $icon ?>" style="font-size: 1.25rem; color: <?= $iconColor ?>; <?= $isLatest ? 'box-shadow: 0 0 8px rgba(16,185,129,0.4); border-radius: 50%;' : '' ?>"></i>
                           </div>
-                          <div style="font-size: 0.75rem; font-weight: 600; color: <?= $textColor ?>; margin-top: 6px; white-space: normal; line-height: 1.2;">
+                          <div style="font-size: 0.75rem; font-weight: 600; color: <?= $textColor ?>; margin-top: 6px; white-space: normal; line-height: 1.2; width: 100%;">
                             <?= e($proc) ?>
                           </div>
                         </div>
@@ -209,5 +216,61 @@ if (!empty($prodIds)) {
     </main>
   </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const scannerBtn = document.getElementById('start-scanner-btn');
+  const qrReader = document.getElementById('qr-reader');
+  const errorBox = document.getElementById('scanner-error');
+  let html5QrcodeScanner = null;
+
+  if (scannerBtn) {
+    scannerBtn.addEventListener('click', function() {
+      if (qrReader.style.display === 'none') {
+        qrReader.style.display = 'block';
+        errorBox.style.display = 'none';
+        scannerBtn.innerHTML = '<i class="bi bi-x-circle"></i> Stop Scanner';
+        scannerBtn.classList.remove('btn-outline');
+        scannerBtn.classList.add('btn-secondary');
+        
+        // Use Html5QrcodeScanner for robust built-in UI and camera handling
+        html5QrcodeScanner = new Html5QrcodeScanner("qr-reader", { 
+            fps: 10, 
+            qrbox: { width: 250, height: 250 },
+            aspectRatio: 1.0,
+            rememberLastUsedCamera: true
+        });
+        
+        html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+      } else {
+        stopScanner();
+      }
+    });
+  }
+
+  function stopScanner() {
+    if (html5QrcodeScanner) {
+      html5QrcodeScanner.clear().catch(err => console.error("Failed to clear scanner", err));
+      html5QrcodeScanner = null;
+    }
+    qrReader.style.display = 'none';
+    scannerBtn.innerHTML = '<i class="bi bi-qr-code-scan"></i> Scan Product QR';
+    scannerBtn.classList.remove('btn-secondary');
+    scannerBtn.classList.add('btn-outline');
+  }
+
+  function onScanSuccess(decodedText, decodedResult) {
+    stopScanner();
+    // Pre-fill the form and submit automatically
+    document.querySelector('input[name="product_number"]').value = decodedText;
+    document.querySelector('form[action="index.php"]').submit();
+  }
+
+  function onScanFailure(error) {
+    // Only log internally, don't spam UI for constant scan frame failures
+    // console.warn(error);
+  }
+});
+</script>
 
 <?php include __DIR__ . '/../layout/footer.php'; ?>

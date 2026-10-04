@@ -23,6 +23,32 @@ $roleLabel = getRoleLabel($role);
 
 $db = getDB();
 
+// ── HANDLE REMOVE ACTION ──────────────────────────────────────
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'remove') {
+    verifyCsrf();
+    
+    $removeId = (int)($_POST['product_id'] ?? 0);
+    if ($removeId > 0) {
+        $db->beginTransaction();
+        try {
+            // Delete associated tracking records first (fallback if cascade is missing)
+            $stmt = $db->prepare("DELETE FROM product_process_records WHERE product_id = ?");
+            $stmt->execute([$removeId]);
+            
+            // Delete product
+            $stmt = $db->prepare("DELETE FROM products WHERE id = ?");
+            $stmt->execute([$removeId]);
+            
+            $db->commit();
+            header("Location: index.php?msg=removed");
+            exit;
+        } catch (Exception $e) {
+            $db->rollBack();
+            $error = "Error removing product.";
+        }
+    }
+}
+
 // ── FILTER & SEARCH ──────────────────────────────────────────
 $whereParts = ["1 = 1"];
 $params = [];
@@ -46,6 +72,8 @@ $sql = "SELECT * FROM products WHERE $whereSql ORDER BY id DESC";
 $stmt = $db->prepare($sql);
 $stmt->execute($params);
 $products = $stmt->fetchAll();
+
+$msg = $_GET['msg'] ?? '';
 ?>
 <?php include __DIR__ . '/../layout/header.php'; ?>
 
@@ -75,6 +103,16 @@ $products = $stmt->fetchAll();
     <main class="page-content" id="main-content">
 
       <div class="page-actions" style="margin-bottom: 24px;">
+        <?php if ($msg === 'removed'): ?>
+          <div class="alert alert-success" style="margin-bottom: 20px;">
+            <i class="bi bi-check-circle-fill"></i> Product removed successfully.
+          </div>
+        <?php endif; ?>
+        <?php if (!empty($error)): ?>
+          <div class="alert alert-error" style="margin-bottom: 20px;">
+            <i class="bi bi-exclamation-triangle-fill"></i> <?= e($error) ?>
+          </div>
+        <?php endif; ?>
         <a href="create.php" class="btn btn-primary">
           <i class="bi bi-plus-circle"></i> Register Product
         </a>
@@ -155,6 +193,14 @@ $products = $stmt->fetchAll();
                         <a href="../tracking/index.php?product_number=<?= urlencode($p['product_number']) ?>" class="btn btn-primary btn-sm" title="Track Process">
                           <i class="bi bi-clipboard2-data"></i>
                         </a>
+                        <form method="POST" action="index.php" style="display:inline; margin: 0; padding: 0;" onsubmit="return confirm('Remove this product?\n\n<?= e($p['product_name']) ?>\n<?= e($p['product_number']) ?>\n\nThis will remove the product and its associated process tracking records.');">
+                          <?= csrfField() ?>
+                          <input type="hidden" name="action" value="remove">
+                          <input type="hidden" name="product_id" value="<?= $p['id'] ?>">
+                          <button type="submit" class="btn btn-outline btn-sm text-danger" title="Remove Product" style="color: #ef4444; border-color: #ef4444;">
+                            <i class="bi bi-trash"></i>
+                          </button>
+                        </form>
                       </div>
                     </td>
                   </tr>

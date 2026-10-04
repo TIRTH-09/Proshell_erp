@@ -86,38 +86,41 @@ if (!$product) {
           <div class="card-body qr-preview-body" style="background:#f1f5f9; padding:30px; display:flex; justify-content:center;">
             
             <!-- Single Label Preview -->
-            <div id="product-label-preview" style="background: white; width: 10cm; padding: 20px; border: 1px solid #ccc; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); border-radius: 8px;">
-              <div style="text-align: center; font-weight: bold; font-size: 1.2rem; margin-bottom: 10px; border-bottom: 2px solid #000; padding-bottom: 5px;">
+            <div id="product-label-preview" style="background: white; width: 148mm; min-height: 210mm; padding: 25px; border: 1px solid #ccc; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); border-radius: 8px; position: relative; display: flex; flex-direction: column;">
+              
+              <!-- Header -->
+              <div style="text-align: center; font-weight: bold; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 25px; border-bottom: 2px solid #000; padding-bottom: 8px;">
                 <?= e($companyName) ?>
               </div>
-              <div style="text-align: center; font-size: 1.4rem; font-weight: bold; margin-bottom: 15px;">
-                <?= e($product['product_number']) ?>
+              
+              <!-- Primary Identifier: Product Name -->
+              <div style="text-align: center; margin-bottom: 20px;">
+                <h1 style="font-size: 2.2rem; font-weight: 800; margin: 0 0 10px 0; line-height: 1.2; color: #000;">
+                  <?= e($product['product_name']) ?>
+                </h1>
+                <div style="font-size: 1.4rem; font-weight: 600; color: #333; margin-bottom: 5px;">
+                  <?= e($product['product_number']) ?>
+                </div>
+                <div style="font-size: 1.1rem; color: #555; text-transform: uppercase; letter-spacing: 0.5px;">
+                  <?= e($product['product_type']) ?>
+                </div>
               </div>
               
-              <div style="display: flex; gap: 20px; align-items: flex-start;">
-                <!-- QR Code container -->
-                <div style="flex-shrink: 0; text-align: center;">
-                  <div id="qr-code-container"></div>
-                </div>
-                
-                <!-- Information -->
-                <div style="flex-grow: 1; font-size: 0.95rem; line-height: 1.4;">
-                  <div style="margin-bottom: 8px;">
-                    <span style="color: #64748b; font-size: 0.85rem; display: block;">Product:</span>
-                    <strong><?= e($product['product_name']) ?></strong>
-                  </div>
-                  <div style="margin-bottom: 8px;">
-                    <span style="color: #64748b; font-size: 0.85rem; display: block;">Type:</span>
-                    <strong><?= e($product['product_type']) ?></strong>
-                  </div>
-                  <?php if ($product['note']): ?>
-                    <div>
-                      <span style="color: #64748b; font-size: 0.85rem; display: block;">Note:</span>
-                      <strong><?= e($product['note']) ?></strong>
-                    </div>
-                  <?php endif; ?>
+              <!-- QR Code -->
+              <div style="flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 30px 0;">
+                <div id="qr-code-container" style="padding: 15px; background: #fff;"></div>
+              </div>
+              
+              <!-- Footer / Note -->
+              <?php if ($product['note']): ?>
+              <div style="margin-top: auto; border-top: 1px dashed #ccc; padding-top: 15px;">
+                <span style="font-size: 0.95rem; font-weight: bold; color: #666; display: block; margin-bottom: 5px;">NOTE:</span>
+                <div style="font-size: 1.1rem; color: #000; line-height: 1.4;">
+                  <?= e($product['note']) ?>
                 </div>
               </div>
+              <?php endif; ?>
+              
             </div>
 
           </div>
@@ -135,6 +138,15 @@ if (!$product) {
 <!-- Extra styles for printing -->
 <style>
 @media print {
+  @page {
+    size: A5 portrait;
+    margin: 0;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+  }
   body * {
     visibility: hidden;
   }
@@ -145,13 +157,19 @@ if (!$product) {
     position: absolute;
     left: 0;
     top: 0;
-    width: 100%;
+    width: 148mm;
+    height: 210mm;
+    margin: 0;
+    padding: 0;
   }
   #product-label-preview {
     box-shadow: none !important;
     border: none !important;
     margin: 0 !important;
-    padding: 0 !important;
+    padding: 25px !important;
+    width: 148mm !important;
+    height: 210mm !important;
+    box-sizing: border-box;
   }
 }
 </style>
@@ -163,8 +181,8 @@ document.addEventListener('DOMContentLoaded', function() {
     // Generate QR
     new QRCode(document.getElementById("qr-code-container"), {
         text: productNum,
-        width: 120,
-        height: 120,
+        width: 250,
+        height: 250,
         colorDark: "#000000",
         colorLight: "#ffffff",
         correctLevel: QRCode.CorrectLevel.H

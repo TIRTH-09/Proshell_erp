@@ -45,22 +45,42 @@ $processesList = [
     'Punching', 'Printing', 'Pin / Glue', 'Bundling'
 ];
 
-// Handle Recording
+// Handle Recording or Completion
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verifyCsrf();
 
-    $process = $_POST['process'] ?? '';
-        if (!in_array($process, $processesList)) {
-            $error = "Invalid process selected.";
-        } else {
-            $stmt = $db->prepare("INSERT INTO product_process_records (product_id, process_name, worker_id) VALUES (?, ?, ?)");
-            if ($stmt->execute([$id, $process, $userId])) {
-                $success = "Process '$process' recorded successfully.";
+    $action = $_POST['action'] ?? 'record';
+
+    if ($action === 'complete') {
+        if ($role === ROLE_ADMIN) {
+            $stmt = $db->prepare("UPDATE products SET status = 'COMPLETED', completed_at = NOW(), completed_by = ? WHERE id = ?");
+            if ($stmt->execute([$userId, $id])) {
+                header("Location: completed.php?msg=completed");
+                exit;
             } else {
-                $error = "Failed to record process.";
+                $error = "Failed to complete product.";
+            }
+        } else {
+            $error = "Access denied.";
+        }
+    } else if ($action === 'record') {
+        if ($product['status'] === 'COMPLETED') {
+            $error = "Product is already completed.";
+        } else {
+            $process = $_POST['process'] ?? '';
+            if (!in_array($process, $processesList)) {
+                $error = "Invalid process selected.";
+            } else {
+                $stmt = $db->prepare("INSERT INTO product_process_records (product_id, process_name, worker_id) VALUES (?, ?, ?)");
+                if ($stmt->execute([$id, $process, $userId])) {
+                    $success = "Process '$process' recorded successfully.";
+                } else {
+                    $error = "Failed to record process.";
+                }
             }
         }
     }
+}
 
 // Fetch History
 $stmt = $db->prepare("
@@ -106,10 +126,20 @@ foreach ($history as $h) {
     </header>
 
     <main class="page-content" id="main-content">
-      <div class="page-actions" style="margin-bottom: 24px;">
+      <div class="page-actions" style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center;">
         <a href="index.php" class="btn btn-outline">
           <i class="bi bi-arrow-left"></i> Back to Tracking
         </a>
+        
+        <?php if ($role === ROLE_ADMIN && $product['status'] !== 'COMPLETED'): ?>
+        <form method="POST" action="record.php?id=<?= $id ?>" style="margin: 0;" onsubmit="return confirm('Do you want to close this production track?');">
+          <?= csrfField() ?>
+          <input type="hidden" name="action" value="complete">
+          <button type="submit" class="btn btn-primary" style="background: var(--text-main); border-color: var(--text-main);">
+            <i class="bi bi-check-all"></i> Mark as Completed
+          </button>
+        </form>
+        <?php endif; ?>
       </div>
 
       <?php if ($error): ?>
@@ -134,14 +164,10 @@ foreach ($history as $h) {
             <div class="card-body">
               <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px;">
                 <div style="color: var(--text-muted); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">PRODUCT</div>
-                <div style="font-size: 1.5rem; font-weight: 700; color: var(--accent); margin-bottom: 8px;"><?= e($product['product_number']) ?></div>
-                <div style="font-size: 1.1rem; font-weight: 600; color: var(--text-main); margin-bottom: 12px;"><?= e($product['product_name']) ?></div>
+                <div style="font-size: 1.5rem; font-weight: 700; color: var(--text-main); margin-bottom: 8px;"><?= e($product['product_name']) ?></div>
+                <div style="font-size: 1.1rem; font-weight: 600; color: var(--accent); margin-bottom: 12px;"><?= e($product['product_number']) ?> &bull; <span style="color: var(--text-muted); font-size: 0.95rem; font-weight: normal;"><?= e($product['product_type']) ?></span></div>
                 
                 <div style="display: flex; flex-direction: column; gap: 8px;">
-                  <div>
-                    <span style="color: var(--text-muted); font-size: 0.9rem; display: inline-block; width: 60px;">Type:</span>
-                    <span class="badge <?= $product['product_type'] === 'Custom Box' ? 'badge-amber' : 'badge-green' ?>"><?= e($product['product_type']) ?></span>
-                  </div>
                   <?php if ($product['note']): ?>
                   <div>
                     <span style="color: var(--text-muted); font-size: 0.9rem; display: inline-block; width: 60px;">Note:</span>
@@ -172,18 +198,18 @@ foreach ($history as $h) {
                       $textColor = $isRecorded ? 'var(--text-main)' : 'var(--text-muted)';
                       $icon = $isRecorded ? 'bi-check-circle-fill' : 'bi-circle';
                     ?>
-                    <div style="text-align: center; flex: 1; position: relative;">
+                    <div style="text-align: center; flex: 1; position: relative; display: flex; flex-direction: column; align-items: center;">
                       <?php if ($idx < count($processesList) - 1): ?>
-                        <div style="position: absolute; top: 12px; left: 50%; width: 100%; height: 2px; background: #e2e8f0; z-index: 1;"></div>
+                        <div style="position: absolute; top: 14px; left: 50%; width: 100%; height: 2px; background: #e2e8f0; z-index: 1;"></div>
                         <?php if ($isRecorded && isset($recordedMap[$processesList[$idx+1]])): ?>
-                          <div style="position: absolute; top: 12px; left: 50%; width: 100%; height: 2px; background: #10b981; z-index: 2;"></div>
+                          <div style="position: absolute; top: 14px; left: 50%; width: 100%; height: 2px; background: #10b981; z-index: 2;"></div>
                         <?php endif; ?>
                       <?php endif; ?>
                       
-                      <div style="position: relative; z-index: 3; background: #fff; display: inline-block; padding: 0 5px;">
+                      <div style="position: relative; z-index: 3; background: #fff; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0;">
                         <i class="bi <?= $icon ?>" style="font-size: 1.4rem; color: <?= $iconColor ?>;"></i>
                       </div>
-                      <div style="font-size: 0.8rem; font-weight: 600; color: <?= $textColor ?>; margin-top: 8px; line-height: 1.2;">
+                      <div style="font-size: 0.8rem; font-weight: 600; color: <?= $textColor ?>; margin-top: 8px; line-height: 1.2; width: 100%;">
                         <?= e($proc) ?>
                         <?php if ($isLatest): ?>
                           <div style="font-size: 0.7rem; color: #10b981; margin-top: 2px; text-transform: uppercase;">Latest</div>
@@ -201,6 +227,7 @@ foreach ($history as $h) {
           </div>
 
           <!-- SECTION D: RECORD PROCESS -->
+          <?php if ($product['status'] !== 'COMPLETED'): ?>
           <div class="card fade-in-up" style="animation-delay: 0.1s;">
             <div class="card-header">
                <span class="card-title"><i class="bi bi-plus-circle" style="color:var(--accent);margin-right:6px;"></i> Record Process</span>
@@ -208,6 +235,7 @@ foreach ($history as $h) {
             <div class="card-body">
               <form method="POST" action="record.php?id=<?= $id ?>">
                 <?= csrfField() ?>
+                <input type="hidden" name="action" value="record">
                 <div style="display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end;">
                   <div style="flex: 2; min-width: 200px;">
                     <label class="form-label">Select Process</label>
@@ -227,6 +255,7 @@ foreach ($history as $h) {
               </form>
             </div>
           </div>
+          <?php endif; ?>
 
         </div>
 
