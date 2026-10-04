@@ -87,6 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'deckle_size'          => trim($_POST['deckle_size']         ?? ''),
         'gross_weight'         => trim($_POST['gross_weight']        ?? ''),
         'supplier_reel_number' => trim($_POST['supplier_reel_number'] ?? ''),
+        'type_of_paper'        => trim($_POST['type_of_paper']        ?? ''),
         'note'                 => trim($_POST['note']                ?? ''),
     ];
 
@@ -104,6 +105,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if ($formData['deckle_size'] === '') {
         $errors['deckle_size'] = 'Deckle Size is required.';
+    }
+    if ($formData['type_of_paper'] === '') {
+        $errors['type_of_paper'] = 'Type of Paper is required.';
+    } elseif (!in_array($formData['type_of_paper'], ['Natural', 'Golden', 'White'], true)) {
+        $errors['type_of_paper'] = 'Invalid Type of Paper selected.';
     }
 
     // Validate numeric fields
@@ -134,11 +140,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $db->prepare(
                 "INSERT INTO paper_rolls
                      (system_roll_number, supplier_name, invoice_date,
-                      gsm, bf, deckle_size, gross_weight, current_remaining_weight, stock_status,
+                      gsm, bf, deckle_size, gross_weight, type_of_paper, current_remaining_weight, stock_status,
                       supplier_reel_number, note)
                  VALUES
                      (:srn, :supplier, :inv_date,
-                      :gsm, :bf, :deckle, :gross_wt, :curr_wt, 'AVAILABLE',
+                      :gsm, :bf, :deckle, :gross_wt, :type_of_paper, :curr_wt, 'AVAILABLE',
                       :reel_no, :note)"
             );
             $stmt->execute([
@@ -149,6 +155,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':bf'       => (float)$formData['bf'],
                 ':deckle'   => $formData['deckle_size'],
                 ':gross_wt' => (float)$formData['gross_weight'],
+                ':type_of_paper' => $formData['type_of_paper'],
                 ':curr_wt'  => (float)$formData['gross_weight'],
                 ':reel_no'  => $formData['supplier_reel_number'],
                 ':note'     => $formData['note'] !== '' ? $formData['note'] : null,
@@ -316,7 +323,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
               </div><!-- /grid-3 -->
 
-              <div class="grid-2">
+              <div class="grid-3">
                 <!-- Deckle Size -->
                 <div class="form-group <?= isset($errors['deckle_size']) ? 'form-group--error' : '' ?>">
                   <label class="form-label" for="deckle_size">
@@ -328,6 +335,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                          placeholder="e.g. 170" maxlength="50" required>
                   <?php if (isset($errors['deckle_size'])): ?>
                     <div class="form-error"><?= e($errors['deckle_size']) ?></div>
+                  <?php endif; ?>
+                </div>
+
+                <!-- Type of Paper -->
+                <div class="form-group <?= isset($errors['type_of_paper']) ? 'form-group--error' : '' ?>">
+                  <label class="form-label" for="type_of_paper">
+                    Type of Paper <span class="required-star">*</span>
+                  </label>
+                  <select id="type_of_paper" name="type_of_paper"
+                          class="form-control <?= isset($errors['type_of_paper']) ? 'form-control--error' : '' ?>" required>
+                    <option value="" disabled <?= empty($formData['type_of_paper']) ? 'selected' : '' ?>>Select type...</option>
+                    <option value="Natural" <?= ($formData['type_of_paper'] ?? '') === 'Natural' ? 'selected' : '' ?>>Natural</option>
+                    <option value="Golden" <?= ($formData['type_of_paper'] ?? '') === 'Golden' ? 'selected' : '' ?>>Golden</option>
+                    <option value="White" <?= ($formData['type_of_paper'] ?? '') === 'White' ? 'selected' : '' ?>>White</option>
+                  </select>
+                  <?php if (isset($errors['type_of_paper'])): ?>
+                    <div class="form-error"><?= e($errors['type_of_paper']) ?></div>
                   <?php endif; ?>
                 </div>
 
@@ -344,7 +368,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div class="form-error"><?= e($errors['supplier_reel_number']) ?></div>
                   <?php endif; ?>
                 </div>
-              </div><!-- /grid-2 -->
+              </div><!-- /grid-3 -->
 
               <!-- Note -->
               <div class="form-group">

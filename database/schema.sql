@@ -141,6 +141,8 @@ CREATE TABLE IF NOT EXISTS `paper_rolls` (
                                 COMMENT 'Width / deckle of the roll.',
     `gross_weight`          DECIMAL(10,2)   NOT NULL
                                 COMMENT 'Original gross weight in kg. Must be > 0.',
+    `type_of_paper`         ENUM('Natural','Golden','White') NULL
+                                COMMENT 'Paper type (Natural, Golden, White)',
     `current_remaining_weight` DECIMAL(10,2) NOT NULL DEFAULT 0
                                 COMMENT 'Current available weight in kg.',
     `stock_status`          ENUM('AVAILABLE','PARTIALLY USED','FULLY CONSUMED') NOT NULL DEFAULT 'AVAILABLE',

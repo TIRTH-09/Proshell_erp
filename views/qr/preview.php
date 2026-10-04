@@ -232,6 +232,7 @@ if (empty($selectedRollsData)) {
 
     infoGrid.appendChild(createField('Supplier:', roll.supplier_name, true));
     infoGrid.appendChild(createField('Invoice Date:', roll.invoice_date, true));
+    infoGrid.appendChild(createField('Type of Paper:', roll.type_of_paper || '—', true));
     infoGrid.appendChild(createField('GSM:', roll.gsm));
     infoGrid.appendChild(createField('BF:', roll.bf));
     infoGrid.appendChild(createField('Deckle:', roll.deckle_size));

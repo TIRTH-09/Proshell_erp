@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * ProShell ERP – View Paper Roll
  *
@@ -113,6 +113,10 @@ $pageTitle = 'Roll ' . $roll['system_roll_number'];
             <div class="roll-detail-item">
               <div class="roll-detail-label">Invoice Date</div>
               <div class="roll-detail-value"><?= e(date('d M Y', strtotime($roll['invoice_date']))) ?></div>
+            </div>
+            <div class="roll-detail-item">
+              <div class="roll-detail-label">Type of Paper</div>
+              <div class="roll-detail-value"><?= e($roll['type_of_paper'] ?? '—') ?></div>
             </div>
             <div class="roll-detail-item">
               <div class="roll-detail-label">GSM</div>

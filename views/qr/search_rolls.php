@@ -26,7 +26,7 @@ $search = trim($_GET['q'] ?? '');
 try {
     $db   = getDB();
     $sql  = "SELECT id, system_roll_number, supplier_name, invoice_date,
-                    gsm, bf, deckle_size, gross_weight,
+                    gsm, bf, deckle_size, type_of_paper, gross_weight,
                     supplier_reel_number, note
              FROM   paper_rolls";
     $params = [];
@@ -56,6 +56,7 @@ try {
             'gsm'                  => rtrim(rtrim(number_format((float)$r['gsm'], 2), '0'), '.'),
             'bf'                   => rtrim(rtrim(number_format((float)$r['bf'], 2), '0'), '.'),
             'deckle_size'          => $r['deckle_size'],
+            'type_of_paper'        => $r['type_of_paper'] ?? '—',
             'gross_weight'         => number_format((float)$r['gross_weight'], 2),
             'supplier_reel_number' => $r['supplier_reel_number'],
             'note'                 => $r['note'] ?? '',

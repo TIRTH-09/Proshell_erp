@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * ProShell ERP – Paper Roll Registry (List + Search)
  *
@@ -27,7 +27,7 @@ $search = trim($_GET['q'] ?? '');
 $params = [];
 
 $sql = "SELECT id, system_roll_number, supplier_name, invoice_date,
-               gsm, bf, deckle_size, gross_weight, supplier_reel_number,
+               gsm, bf, deckle_size, type_of_paper, gross_weight, supplier_reel_number,
                created_at
         FROM   paper_rolls";
 
@@ -158,6 +158,7 @@ try {
                 <th>System Roll No.</th>
                 <th>Supplier</th>
                 <th>Invoice Date</th>
+                <th>Type</th>
                 <th class="text-right">GSM</th>
                 <th class="text-right">BF</th>
                 <th>Deckle</th>
@@ -175,6 +176,7 @@ try {
                 </td>
                 <td><?= e($r['supplier_name']) ?></td>
                 <td><?= e(date('d M Y', strtotime($r['invoice_date']))) ?></td>
+                <td><?= e($r['type_of_paper'] ?? '—') ?></td>
                 <td class="text-right"><?= e(rtrim(rtrim(number_format((float)$r['gsm'], 2), '0'), '.')) ?></td>
                 <td class="text-right"><?= e(rtrim(rtrim(number_format((float)$r['bf'], 2), '0'), '.')) ?></td>
                 <td><?= e($r['deckle_size']) ?></td>

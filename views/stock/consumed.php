@@ -211,11 +211,11 @@ $sizes = $optStmt->fetchAll(PDO::FETCH_COLUMN);
         </div>
 
         <div class="table-responsive">
-          <table class="table">
+          <table class="data-table">
             <thead>
               <tr>
                 <?php
-                function thSort($col, $label) {
+                function thSort($col, $label, $alignClass = '') {
                     global $sortCol, $sortDir;
                     $isSorted = ($sortCol === $col);
                     $newDir = ($isSorted && $sortDir === 'ASC') ? 'DESC' : 'ASC';
@@ -232,48 +232,56 @@ $sizes = $optStmt->fetchAll(PDO::FETCH_COLUMN);
                         $icon = '<i class="bi bi-arrow-down-up text-muted" style="font-size: 0.8em; opacity: 0.5;"></i>';
                     }
                     
-                    return "<th><a href=\"$url\" style=\"text-decoration:none; color:inherit; display:flex; align-items:center; gap:6px;\">$label $icon</a></th>";
+                    $flexJustify = ($alignClass === 'text-right') ? 'justify-content:flex-end;' : ($alignClass === 'text-center' ? 'justify-content:center;' : '');
+                    
+                    return "<th class=\"$alignClass\"><a href=\"$url\" style=\"text-decoration:none; color:inherit; display:flex; align-items:center; gap:6px; $flexJustify\">$label $icon</a></th>";
                 }
-                echo thSort('supplier_reel_number', 'Reel No.');
+                echo thSort('system_roll_number', 'System Roll No.');
                 echo thSort('supplier_name', 'Supplier');
-                echo thSort('gsm', 'GSM');
-                echo thSort('bf', 'BF');
-                echo thSort('deckle_size', 'Size');
-                echo thSort('gross_weight', 'Weights');
+                echo thSort('invoice_date', 'Invoice Date');
+                echo thSort('gsm', 'GSM', 'text-right');
+                echo thSort('bf', 'BF', 'text-right');
+                echo thSort('deckle_size', 'Deckle');
+                echo thSort('gross_weight', 'Orig Wt (kg)', 'text-right');
+                echo thSort('core_weight', 'Core Wt (kg)', 'text-right');
+                echo thSort('actual_paper_weight', 'Paper Wt (kg)', 'text-right');
+                echo thSort('supplier_reel_number', 'Supplier Reel No.');
                 echo thSort('consumed_at', 'Consumed On');
-                echo "<th>Action</th>";
+                echo "<th class=\"text-center\">Action</th>";
                 ?>
               </tr>
             </thead>
             <tbody>
               <?php if (empty($rolls)): ?>
-                <tr><td colspan="8" class="text-center text-muted" style="padding: 30px;">No consumed rolls found matching your filters.</td></tr>
+                <tr>
+                  <td colspan="12">
+                    <div class="table-empty">
+                      <div class="table-empty-icon"><i class="bi bi-inbox"></i></div>
+                      <p>No consumed rolls found matching your filters.</p>
+                      <a href="consumed.php" class="btn btn-outline btn-sm">Clear Filters</a>
+                    </div>
+                  </td>
+                </tr>
               <?php else: ?>
                 <?php foreach ($rolls as $r): ?>
                   <tr>
-                    <td style="vertical-align: middle;">
-                      <div style="font-weight: 600; color: var(--text-main); font-size: 1.05rem;"><?= e($r['supplier_reel_number']) ?></div>
-                      <div class="text-muted text-sm" style="margin-top: 2px; font-size: 0.85rem;"><?= e($r['system_roll_number']) ?></div>
-                    </td>
-                    <td style="vertical-align: middle;">
-                      <div style="font-weight: 500; color: var(--text-main);"><?= e($r['supplier_name']) ?></div>
-                      <div class="text-muted text-sm" style="margin-top: 2px; font-size: 0.85rem;"><?= e($r['invoice_date']) ?></div>
-                    </td>
-                    <td style="vertical-align: middle; color: var(--text-main);"><?= e((float)$r['gsm']) ?></td>
-                    <td style="vertical-align: middle; color: var(--text-main);"><?= e((float)$r['bf']) ?></td>
-                    <td style="vertical-align: middle; color: var(--text-main);"><?= e($r['deckle_size']) ?></td>
-                    <td style="vertical-align: middle;">
-                      <strong style="color: var(--text-main); font-size: 1rem; display: block;">Orig: <?= e((float)$r['gross_weight']) ?> kg</strong>
-                      <div class="text-muted text-sm" style="margin-top: 2px; font-size: 0.85rem;">Paper: <?= e((float)$r['actual_paper_weight']) ?> | Core: <?= e((float)$r['core_weight']) ?></div>
-                    </td>
-                    <td style="vertical-align: middle;">
-                      <div style="color: var(--text-main);"><?= e(date('d M Y', strtotime($r['consumed_at']))) ?></div>
-                      <div class="text-muted text-sm" style="font-size: 0.85rem;"><?= e(date('h:i A', strtotime($r['consumed_at']))) ?></div>
-                    </td>
-                    <td style="vertical-align: middle;">
-                      <button type="button" class="btn btn-outline btn-sm view-roll-btn" data-roll='<?= e(json_encode($r)) ?>' style="padding: 4px 10px; font-size: 0.85rem;">
-                        <i class="bi bi-clock-history"></i> Details
-                      </button>
+                    <td><span class="roll-number-badge"><?= e($r['system_roll_number']) ?></span></td>
+                    <td><?= e($r['supplier_name']) ?></td>
+                    <td><?= e(date('d M Y', strtotime($r['invoice_date']))) ?></td>
+                    <td class="text-right"><?= e(rtrim(rtrim(number_format((float)$r['gsm'], 2), '0'), '.')) ?></td>
+                    <td class="text-right"><?= e(rtrim(rtrim(number_format((float)$r['bf'], 2), '0'), '.')) ?></td>
+                    <td><?= e($r['deckle_size']) ?></td>
+                    <td class="text-right"><?= e(number_format((float)$r['gross_weight'], 2)) ?></td>
+                    <td class="text-right"><?= e(number_format((float)$r['core_weight'], 2)) ?></td>
+                    <td class="text-right"><strong style="color: var(--text-main);"><?= e(number_format((float)$r['actual_paper_weight'], 2)) ?></strong></td>
+                    <td><span class="text-muted"><?= e($r['supplier_reel_number']) ?></span></td>
+                    <td><?= e(date('d M Y H:i', strtotime($r['consumed_at']))) ?></td>
+                    <td class="text-center">
+                      <div class="table-actions" style="justify-content: center;">
+                        <button type="button" class="btn btn-outline btn-sm view-roll-btn" data-roll='<?= e(json_encode($r)) ?>' title="View timeline">
+                          <i class="bi bi-clock-history"></i>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 <?php endforeach; ?>
@@ -301,11 +309,11 @@ $sizes = $optStmt->fetchAll(PDO::FETCH_COLUMN);
     <div class="card-body">
       
       <table style="width: 100%; font-size: 0.95rem; margin-bottom: 20px;">
-        <tr><td style="padding: 6px 0; border-bottom: 1px solid var(--border-color); color: var(--text-muted);">System Roll No:</td><td style="text-align: right; font-weight: 600; border-bottom: 1px solid var(--border-color);" id="mod-sys-roll"></td></tr>
-        <tr><td style="padding: 6px 0; border-bottom: 1px solid var(--border-color); color: var(--text-muted);">Supplier Reel No:</td><td style="text-align: right; font-weight: 600; border-bottom: 1px solid var(--border-color);" id="mod-reel-no"></td></tr>
-        <tr><td style="padding: 6px 0; border-bottom: 1px solid var(--border-color); color: var(--text-muted);">Supplier Name:</td><td style="text-align: right; font-weight: 600; border-bottom: 1px solid var(--border-color);" id="mod-supplier"></td></tr>
-        <tr><td style="padding: 6px 0; border-bottom: 1px solid var(--border-color); color: var(--text-muted);">Original Gross Wt:</td><td style="text-align: right; font-weight: 600; border-bottom: 1px solid var(--border-color);" id="mod-gross"></td></tr>
-        <tr><td style="padding: 6px 0; border-bottom: 1px solid var(--border-color); color: var(--text-muted);">Status:</td><td style="text-align: right; font-weight: 600; border-bottom: 1px solid var(--border-color);" id="mod-status"></td></tr>
+        <tr><td style="padding: 8px 0; border-bottom: 1px solid var(--border-color); color: var(--text-muted);">System Roll No:</td><td style="text-align: right; font-weight: 600; border-bottom: 1px solid var(--border-color); color: var(--text-main);" id="mod-sys-roll"></td></tr>
+        <tr><td style="padding: 8px 0; border-bottom: 1px solid var(--border-color); color: var(--text-muted);">Supplier Reel No:</td><td style="text-align: right; font-weight: 600; border-bottom: 1px solid var(--border-color); color: var(--text-main);" id="mod-reel-no"></td></tr>
+        <tr><td style="padding: 8px 0; border-bottom: 1px solid var(--border-color); color: var(--text-muted);">Supplier Name:</td><td style="text-align: right; font-weight: 600; border-bottom: 1px solid var(--border-color); color: var(--text-main);" id="mod-supplier"></td></tr>
+        <tr><td style="padding: 8px 0; border-bottom: 1px solid var(--border-color); color: var(--text-muted);">Original Gross Wt:</td><td style="text-align: right; font-weight: 600; border-bottom: 1px solid var(--border-color); color: var(--text-main);" id="mod-gross"></td></tr>
+        <tr><td style="padding: 8px 0; border-bottom: 1px solid var(--border-color); color: var(--text-muted);">Status:</td><td style="text-align: right; font-weight: 600; border-bottom: 1px solid var(--border-color); color: var(--text-main);" id="mod-status"></td></tr>
       </table>
       
       <h4 style="margin-bottom: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; color: var(--text-main);">CONSUMPTION TIMELINE</h4>
