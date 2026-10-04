@@ -71,7 +71,8 @@ function navItem(string $href, string $icon, string $label, string $page, bool $
     <div class="nav-section-label">Modules</div>
     <?php navItem(BASE_URL . '/views/rolls/index.php', 'bi-upc-scan', 'Paper Roll Registry', 'rolls'); ?>
     <?php navItem(BASE_URL . '/views/stock/index.php', 'bi-archive',         'Stock / Consumption',       'stock'); ?>
-    <?php navItem('#', 'bi-clipboard2-data', 'Product / Process Tracking','records',  true, 'Soon'); ?>
+    <?php navItem(BASE_URL . '/views/products/index.php', 'bi-box-seam', 'Product Registry', 'products'); ?>
+    <?php navItem(BASE_URL . '/views/tracking/index.php', 'bi-clipboard2-data', 'Process Tracking', 'tracking'); ?>
     <?php navItem(BASE_URL . '/views/qr/index.php', 'bi-qr-code', 'QR Labels', 'qr'); ?>
 
     <div class="nav-section-label">Administration</div>
@@ -86,7 +87,8 @@ function navItem(string $href, string $icon, string $label, string $page, bool $
     <div class="nav-section-label">Modules</div>
     <?php navItem(BASE_URL . '/views/rolls/index.php', 'bi-upc-scan', 'Paper Roll Registry', 'rolls'); ?>
     <?php navItem(BASE_URL . '/views/stock/index.php', 'bi-archive',         'Stock / Consumption',       'stock'); ?>
-    <?php navItem('#', 'bi-clipboard2-data', 'Product / Process Tracking','records',  true, 'Soon'); ?>
+    <?php navItem(BASE_URL . '/views/products/index.php', 'bi-box-seam', 'Product Registry', 'products'); ?>
+    <?php navItem(BASE_URL . '/views/tracking/index.php', 'bi-clipboard2-data', 'Process Tracking', 'tracking'); ?>
     <?php navItem(BASE_URL . '/views/qr/index.php', 'bi-qr-code', 'QR Labels', 'qr'); ?>
     <?php endif; ?>
 

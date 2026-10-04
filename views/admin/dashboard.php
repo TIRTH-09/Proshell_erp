@@ -110,6 +110,43 @@ try {
         </a>
       </div>
 
+      <?php
+      // Fetch latest product process
+      $latestProcSql = "SELECT p.product_number, p.product_name, p.product_type, r.process_name, r.recorded_at, u.full_name as worker_name 
+                        FROM product_process_records r 
+                        JOIN products p ON r.product_id = p.id 
+                        JOIN users u ON r.worker_id = u.id 
+                        ORDER BY r.recorded_at DESC LIMIT 1";
+      $latestProc = null;
+      try {
+          $latestProc = $db->query($latestProcSql)->fetch();
+      } catch (Exception $e) {}
+      ?>
+      <?php if ($latestProc): ?>
+      <div class="card fade-in-up" style="margin-bottom: 24px; animation-delay: 0.1s;">
+        <div class="card-header" style="background: rgba(16,185,129,0.05); border-bottom: 1px solid rgba(16,185,129,0.2);">
+          <span class="card-title" style="color: #047857;"><i class="bi bi-activity"></i> Live Product Process</span>
+          <a href="<?= BASE_URL ?>/views/tracking/index.php" class="btn btn-outline btn-sm">View All Tracking</a>
+        </div>
+        <div class="card-body" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 15px;">
+          <div>
+            <strong style="font-size: 1.1rem; color: var(--accent);"><?= e($latestProc['product_number']) ?></strong>
+            <span style="margin-left: 8px; font-weight: 600; color: var(--text-main);"><?= e($latestProc['product_name']) ?></span>
+            <span class="badge badge-outline" style="margin-left: 8px;"><?= e($latestProc['product_type']) ?></span>
+          </div>
+          <div style="font-size: 0.95rem;">
+            <span style="color: var(--text-muted);">Latest Process:</span>
+            <strong style="color: #10b981; margin-left: 5px;"><?= e($latestProc['process_name']) ?></strong>
+          </div>
+          <div style="font-size: 0.9rem; color: var(--text-muted);">
+            <i class="bi bi-person"></i> <?= e($latestProc['worker_name']) ?> &nbsp;&middot;&nbsp; 
+            <i class="bi bi-clock"></i> <?= e(date('d M y H:i', strtotime($latestProc['recorded_at']))) ?>
+          </div>
+        </div>
+      </div>
+      <?php endif; ?>
+
+
       <!-- ERP Modules Grid -->
       <div class="erp-section fade-in-up fade-in-up-delay-2">
         <div class="erp-section-header">
@@ -142,12 +179,22 @@ try {
                   'href'    => BASE_URL . '/views/stock/index.php',
               ],
               [
+                  'icon'    => 'bi-box-seam',
+                  'color'   => '#0ea5e9',
+                  'bg'      => 'rgba(14, 165, 233, 0.10)',
+                  'name'    => 'Product Registry',
+                  'desc'    => 'Manage product catalog and generate unique product QR labels.',
+                  'active'  => true,
+                  'href'    => BASE_URL . '/views/products/index.php',
+              ],
+              [
                   'icon'    => 'bi-clipboard2-data',
                   'color'   => '#3b82f6',
                   'bg'      => 'rgba(59,130,246,0.10)',
-                  'name'    => 'Product / Process Tracking',
-                  'desc'    => 'Record production activity — product type, process steps, machine, and worker per roll.',
-                  'active'  => false,
+                  'name'    => 'Process Tracking',
+                  'desc'    => 'Record production activity and track processes per product.',
+                  'active'  => true,
+                  'href'    => BASE_URL . '/views/tracking/index.php',
               ],
               [
                   'icon'    => 'bi-qr-code',
