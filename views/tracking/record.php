@@ -135,7 +135,7 @@ foreach ($history as $h) {
         <form method="POST" action="record.php?id=<?= $id ?>" style="margin: 0;" onsubmit="return confirm('Do you want to close this production track?');">
           <?= csrfField() ?>
           <input type="hidden" name="action" value="complete">
-          <button type="submit" class="btn btn-primary" style="background: var(--text-main); border-color: var(--text-main);">
+          <button type="submit" class="btn btn-primary">
             <i class="bi bi-check-all"></i> Mark as Completed
           </button>
         </form>

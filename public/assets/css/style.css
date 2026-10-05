@@ -11,7 +11,9 @@
   /* Colors */
   --color-bg: #f0f4f8;
   --color-surface: #ffffff;
+  --bg-surface: var(--color-surface);
   --color-border: #e2e8f0;
+  --border-color: var(--color-border);
 
   /* Sidebar (always dark regardless of theme) */
   --sidebar-bg: #0f172a;
@@ -47,6 +49,7 @@
   --text-3xl: 1.875rem;
 
   --text-primary: #0f172a;
+  --text-main: var(--text-primary);
   --text-secondary: #475569;
   --text-muted: #94a3b8;
 
@@ -73,7 +76,9 @@
 html.dark {
   --color-bg: #0f172a;
   --color-surface: #1e293b;
+  --bg-surface: var(--color-surface);
   --color-border: #334155;
+  --border-color: var(--color-border);
 
   --accent-light: rgba(59, 130, 246, 0.15);
 
@@ -83,6 +88,7 @@ html.dark {
   --info-bg: rgba(6, 182, 212, 0.12);
 
   --text-primary: #f1f5f9;
+  --text-main: var(--text-primary);
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
 
